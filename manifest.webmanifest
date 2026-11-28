@@ -1,0 +1,38 @@
+{
+  "name": "خطة الـ١٢ أسبوع",
+  "short_name": "خطتي",
+  "description": "برنامج جيم ١٢ أسبوع لنزول الوزن: ٤ أيام جيم ويومين كورة، بتايمر للراحة وشرح لكل تمرين.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./#today",
+  "scope": "./",
+  "id": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f3f5f9",
+  "theme_color": "#2350d8",
+  "categories": [
+    "health",
+    "fitness"
+  ],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
