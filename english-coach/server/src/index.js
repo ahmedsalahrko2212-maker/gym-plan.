@@ -4,6 +4,8 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { openDb, VAR_DIR } from './db.js';
 import { createApp } from './app.js';
+import { createTutorAI } from './tutor/ai.js';
+import { createSpeech } from './tutor/speech.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -24,7 +26,13 @@ const app = createApp({
   secureCookies: process.env.COOKIE_SECURE === 'true',
   // For demos/tests only: e.g. 0.01 makes the 60-minute lesson last 36 seconds.
   timeScale: Number(process.env.LESSON_TIME_SCALE) > 0 ? Number(process.env.LESSON_TIME_SCALE) : 1,
+  ai: createTutorAI(),                                            // ANTHROPIC_API_KEY, TUTOR_MODEL
+  speech: createSpeech({ cacheDir: process.env.TTS_CACHE_DIR || path.join(VAR_DIR, 'tts-cache') }), // AZURE_SPEECH_KEY, AZURE_SPEECH_REGION
 });
 
 const port = Number(process.env.PORT) || 3000;
-app.listen(port, () => console.log(`English Coach running on http://localhost:${port}`));
+app.listen(port, () => {
+  console.log(`English Coach running on http://localhost:${port}`);
+  if (!process.env.ANTHROPIC_API_KEY) console.log('  ⚠ ANTHROPIC_API_KEY not set: the AI voice tutor is disabled (see README).');
+  if (!process.env.AZURE_SPEECH_KEY) console.log('  ⚠ AZURE_SPEECH_KEY not set: the tutor uses the browser\'s speech recognition and voice.');
+});

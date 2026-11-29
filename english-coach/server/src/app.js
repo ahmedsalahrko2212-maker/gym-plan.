@@ -10,6 +10,9 @@ import { STAGES, LEVEL_TO_STAGE, LEVEL_INFO, totalLessons } from './data/curricu
 import { registerDaily } from './daily.js';
 import { registerVocab } from './vocab.js';
 import { registerVideos } from './videos.js';
+import { registerTutor } from './tutor/routes.js';
+import { createTutorAI } from './tutor/ai.js';
+import { createSpeech } from './tutor/speech.js';
 
 const COOKIE = 'ec_token';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -33,7 +36,7 @@ function addDays(date, n) {
   return d.toISOString().slice(0, 10);
 }
 
-export function createApp({ db, secret, clientDist, secureCookies = false, clock = Date.now, timeScale = 1, graceMs = 30_000 }) {
+export function createApp({ db, secret, clientDist, secureCookies = false, clock = Date.now, timeScale = 1, graceMs = 30_000, ai = createTutorAI(), speech = createSpeech() }) {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '100kb' }));
@@ -259,6 +262,7 @@ export function createApp({ db, secret, clientDist, secureCookies = false, clock
       lessonsCompleted: q.totalCompletions.get(req.user.id).n,
       daily: path ? daily.summary(req.user.id, today) : null,
       videos: videos.summary(req.user.id),
+      tutor: tutor.summary(req.user.id, today),
       ...streakInfo(req.user.id, today),
     });
   });
@@ -268,6 +272,14 @@ export function createApp({ db, secret, clientDist, secureCookies = false, clock
 
   // ---------- video listening (phase 4) ----------
   const videos = registerVideos(app, { db, auth, HttpError, localDate, addWordToNotebook: (u, w, d) => vocab.addWord(u, w, d) });
+
+  // ---------- AI voice tutor (phase 5) ----------
+  const tutor = registerTutor(app, {
+    db, auth, HttpError, localDate, ai, speech, clock,
+    addWordToNotebook: (u, w, d) => vocab.addWord(u, w, d),
+    addStudyMinutes: (u, d, m) => db.prepare(`INSERT INTO study_days (user_id, study_date, minutes) VALUES (?, ?, ?)
+      ON CONFLICT(user_id, study_date) DO UPDATE SET minutes = minutes + excluded.minutes`).run(u, d, m),
+  });
 
   // ---------- daily 60-minute lesson (phase 2) ----------
   const daily = registerDaily(app, {

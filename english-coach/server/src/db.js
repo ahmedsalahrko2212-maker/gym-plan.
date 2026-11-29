@@ -145,6 +145,42 @@ CREATE TABLE IF NOT EXISTS video_progress (
   PRIMARY KEY (user_id, video_id)
 );
 
+-- Phase 5: AI voice tutor
+CREATE TABLE IF NOT EXISTS tutor_sessions (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  scenario    TEXT NOT NULL,
+  status      TEXT NOT NULL DEFAULT 'active',   -- active | ended
+  study_date  TEXT NOT NULL,
+  started_at  INTEGER NOT NULL,
+  ended_at    INTEGER,
+  last_beat   INTEGER NOT NULL,
+  duration_ms INTEGER NOT NULL DEFAULT 0,
+  level       TEXT NOT NULL,
+  model       TEXT,
+  usage       TEXT,
+  report      TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_tutor_sessions_user ON tutor_sessions (user_id, study_date);
+
+CREATE TABLE IF NOT EXISTS tutor_turns (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  session_id  INTEGER NOT NULL REFERENCES tutor_sessions(id) ON DELETE CASCADE,
+  idx         INTEGER NOT NULL,
+  role        TEXT NOT NULL,               -- tutor | learner
+  text_en     TEXT NOT NULL,
+  text_ar     TEXT NOT NULL DEFAULT '',
+  help_ar     TEXT NOT NULL DEFAULT '',
+  correction  TEXT,                        -- JSON
+  pron        TEXT,                        -- JSON pronunciation scores
+  new_words   TEXT,                        -- JSON
+  api_user    TEXT,                        -- exact text sent to the model for a learner turn
+  api_content TEXT,                        -- full model content blocks for a tutor turn (replayed unchanged)
+  flags       TEXT,
+  created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (session_id, idx)
+);
+
 CREATE TABLE IF NOT EXISTS learned_words (
   user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   word       TEXT NOT NULL,

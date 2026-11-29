@@ -3,3 +3,4 @@ client/dist/
 server/var/
 e2e/screenshots/
 *.log
+.env
