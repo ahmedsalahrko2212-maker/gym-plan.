@@ -18,34 +18,42 @@ permissions:
 jobs:
   windows:
     runs-on: windows-latest
+    env:
+      # The repository name ends with a dot ("gym-plan."), which Windows cannot use as a folder name,
+      # so the default checkout folder cannot be created: clone into C:\ec instead.
+      APP_DIR: C:\ec\english-coach-desktop
     defaults:
       run:
-        working-directory: english-coach-desktop
+        shell: pwsh
+        working-directory: C:\
     steps:
-      - uses: actions/checkout@v4
+      - name: Clone (into a Windows-safe folder)
+        run: git clone --depth 1 --branch "${{ github.ref_name }}" "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" C:\ec
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: english-coach-desktop/package-lock.json
       - run: npm ci
+        working-directory: C:\ec\english-coach-desktop
       - run: npm test
+        working-directory: C:\ec\english-coach-desktop
       - run: npm run build
+        working-directory: C:\ec\english-coach-desktop
       - name: E2E on Windows (real DPAPI encryption, fake microphone)
         run: npm run test:e2e
+        working-directory: C:\ec\english-coach-desktop
       - name: Installer + portable EXE
         run: npx electron-builder --win nsis portable --x64 --publish never
+        working-directory: C:\ec\english-coach-desktop
       - uses: actions/upload-artifact@v4
         with:
           name: English-Coach-Windows
-          path: |
-            english-coach-desktop/release/*.exe
+          path: C:\ec\english-coach-desktop\release\*.exe
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: screenshots-windows
-          path: english-coach-desktop/tests/screenshots/
+          path: C:\ec\english-coach-desktop\tests\screenshots\
           if-no-files-found: ignore
 
   macos:
