@@ -1,0 +1,162 @@
+/**
+ * Electron main process: the desktop program itself.
+ *  - one window, sized for laptops/desktops, remembers its size and position
+ *  - the UI is served from the app:// protocol (a secure origin: microphone works, strict CSP)
+ *  - the UI is sandboxed with no Node.js access; it talks to the main process only through typed IPC (preload)
+ *  - data is saved locally in SQLite under the user's app-data folder
+ */
+import { app, BrowserWindow, ipcMain, net, protocol, safeStorage, session, shell, Menu, screen } from 'electron';
+import fs from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { openDb, schemaVersion, type DB } from './db';
+import { createStore, AppError, type Store } from './store';
+import { CH, type AppInfo, type Result } from '../shared/api';
+
+// Tests can isolate their data folder; must happen before 'ready'.
+if (process.env.EC_USER_DATA) app.setPath('userData', process.env.EC_USER_DATA);
+if (process.env.EC_FAKE_MEDIA === '1') {
+  app.commandLine.appendSwitch('use-fake-ui-for-media-stream');
+  app.commandLine.appendSwitch('use-fake-device-for-media-stream');
+}
+app.setAppUserModelId('com.englishcoach.desktop'); // Windows: taskbar grouping + notifications
+
+protocol.registerSchemesAsPrivileged([
+  { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } },
+]);
+
+const RENDERER_DIR = path.join(__dirname, '..', 'renderer');
+const DEV_URL = process.env.ELECTRON_RENDERER_URL;
+const APP_ORIGIN = 'app://local';
+/** Strict content policy for the packaged UI (no remote scripts; media only from Wikimedia for phase 4). */
+const CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://upload.wikimedia.org; media-src 'self' blob: https://upload.wikimedia.org; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+
+let db: DB;
+let store: Store;
+let win: BrowserWindow | null = null;
+
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+  app.whenReady().then(start);
+  app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
+  app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
+}
+
+function start() {
+  db = openDb(path.join(app.getPath('userData'), 'english-coach.db'));
+  store = createStore(db, safeStorage);
+  serveRenderer();
+  lockDownSessions();
+  registerIpc();
+  Menu.setApplicationMenu(process.platform === 'darwin' ? Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' }]) : null);
+  createWindow();
+}
+
+/** app://local/<path> → files of the built UI; unknown paths fall back to index.html (client-side routes). */
+function serveRenderer() {
+  protocol.handle('app', async (req) => {
+    const { host, pathname } = new URL(req.url);
+    if (host !== 'local') return new Response('not found', { status: 404 });
+    const rel = decodeURIComponent(pathname).replace(/^\/+/, '');
+    const file = path.normalize(path.join(RENDERER_DIR, rel));
+    const inside = file.startsWith(RENDERER_DIR + path.sep);
+    const target = inside && fs.existsSync(file) && fs.statSync(file).isFile() ? file : path.join(RENDERER_DIR, 'index.html');
+    const res = await net.fetch(pathToFileURL(target).toString());
+    const headers = new Headers(res.headers);
+    if (target.endsWith('.html')) headers.set('Content-Security-Policy', CSP);
+    headers.set('X-Content-Type-Options', 'nosniff');
+    return new Response(res.body, { status: res.status, headers });
+  });
+}
+
+function lockDownSessions() {
+  const ses = session.defaultSession;
+  const trusted = (url: string) => url.startsWith(`${APP_ORIGIN}/`) || (DEV_URL ? url.startsWith(DEV_URL) : false);
+  // Only the microphone is ever granted, and only to our own UI.
+  ses.setPermissionRequestHandler((wc, permission, cb, details) => {
+    const media = permission === 'media' && (!('mediaTypes' in details) || (details.mediaTypes ?? []).every((t) => t === 'audio'));
+    cb(media && trusted(wc.getURL()));
+  });
+  ses.setPermissionCheckHandler((wc, permission) => permission === 'media' && Boolean(wc && trusted(wc.getURL())));
+}
+
+function createWindow() {
+  const saved = store.getWindowState();
+  const area = screen.getPrimaryDisplay().workAreaSize;
+  const width = Math.min(saved?.width ?? 1280, area.width);
+  const height = Math.min(saved?.height ?? 820, area.height);
+  win = new BrowserWindow({
+    width, height, x: saved?.x, y: saved?.y, minWidth: 1024, minHeight: 640,
+    title: 'English Coach — مدرب الإنجليزي', backgroundColor: '#f4f6fb', show: false, autoHideMenuBar: true,
+    icon: path.join(__dirname, '..', '..', 'build', 'icon.png'),
+    webPreferences: {
+      preload: path.join(__dirname, '..', 'preload', 'preload.cjs'),
+      contextIsolation: true, sandbox: true, nodeIntegration: false, webSecurity: true, spellcheck: false,
+    },
+  });
+  if (saved?.maximized) win.maximize();
+  win.once('ready-to-show', () => win?.show());
+
+  // Never navigate away from the app or open new windows; https links open in the default browser.
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https:\/\//.test(url)) shell.openExternal(url);
+    return { action: 'deny' };
+  });
+  win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith(APP_ORIGIN) && !(DEV_URL && url.startsWith(DEV_URL))) e.preventDefault(); });
+
+  // Remember size/position (saved when it changes, so it survives crashes too).
+  let t: NodeJS.Timeout | undefined;
+  const save = () => {
+    clearTimeout(t);
+    t = setTimeout(() => {
+      if (!win || win.isDestroyed() || win.isMinimized()) return;
+      const b = win.getNormalBounds();
+      store.setWindowState({ ...b, maximized: win.isMaximized() });
+    }, 400);
+  };
+  win.on('resize', save); win.on('move', save); win.on('maximize', save); win.on('unmaximize', save);
+  win.on('closed', () => { win = null; });
+
+  if (DEV_URL) win.loadURL(DEV_URL); else win.loadURL(`${APP_ORIGIN}/index.html`);
+}
+
+// ---------------- IPC ----------------
+function handle<T>(channel: string, fn: (...args: unknown[]) => T | Promise<T>) {
+  ipcMain.handle(channel, async (e, ...args): Promise<Result<T>> => {
+    // only our own UI may call the main process
+    const url = e.senderFrame?.url ?? '';
+    if (!url.startsWith(APP_ORIGIN) && !(DEV_URL && url.startsWith(DEV_URL))) return { ok: false, error: 'forbidden' };
+    try { return { ok: true, data: await fn(...args) }; } catch (err) {
+      if (err instanceof AppError) return { ok: false, error: err.code };
+      console.error(err);
+      return { ok: false, error: 'internal_error' };
+    }
+  });
+}
+
+function registerIpc() {
+  handle(CH.appInfo, (): AppInfo => {
+    const dbFile = path.join(app.getPath('userData'), 'english-coach.db');
+    return {
+      name: app.getName(), version: app.getVersion(), electron: process.versions.electron, node: process.versions.node, chrome: process.versions.chrome,
+      platform: process.platform, arch: process.arch, dataDir: app.getPath('userData'), dbFile,
+      dbSizeBytes: fs.existsSync(dbFile) ? fs.statSync(dbFile).size : 0, schemaVersion: schemaVersion(db), isPackaged: app.isPackaged,
+    };
+  });
+  handle(CH.openDataFolder, async () => { const err = await shell.openPath(app.getPath('userData')); if (err) throw new AppError('open_failed'); return true as const; });
+  handle(CH.openExternal, async (url) => {
+    if (typeof url !== 'string' || !/^https:\/\/[^\s]+$/.test(url)) throw new AppError('invalid_url');
+    await shell.openExternal(url);
+    return true as const;
+  });
+  handle(CH.settingsGet, () => store.getSettings());
+  handle(CH.settingsSet, (patch) => store.setSettings(patch));
+  handle(CH.secretsStatus, () => store.secretsStatus());
+  handle(CH.secretsSet, (name, value) => store.setSecret(name, value));
+  handle(CH.secretsClear, (name) => store.clearSecret(name));
+  handle(CH.secretsRegion, (region) => store.setAzureRegion(region));
+}
+
+app.on('before-quit', () => { try { db?.close(); } catch { /* already closed */ } });

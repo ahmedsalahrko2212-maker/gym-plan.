@@ -1,0 +1,73 @@
+# Builds the English Coach desktop program on real Windows (and, when asked, macOS):
+# unit tests + Electron E2E on Windows, then the installer EXE (NSIS) and a portable EXE as downloadable artifacts.
+name: Desktop build
+
+on:
+  push:
+    paths: ['english-coach-desktop/**', '.github/workflows/desktop-build.yml']
+  workflow_dispatch:
+    inputs:
+      mac:
+        description: 'Also build the macOS DMG (unsigned)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: english-coach-desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: english-coach-desktop/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: E2E on Windows (real DPAPI encryption, fake microphone)
+        run: npm run test:e2e
+      - name: Installer + portable EXE
+        run: npx electron-builder --win nsis portable --x64 --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: English-Coach-Windows
+          path: |
+            english-coach-desktop/release/*.exe
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots-windows
+          path: english-coach-desktop/tests/screenshots/
+          if-no-files-found: ignore
+
+  macos:
+    if: github.event_name == 'workflow_dispatch' && inputs.mac
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: english-coach-desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: english-coach-desktop/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npx electron-builder --mac dmg --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: English-Coach-macOS
+          path: english-coach-desktop/release/*.dmg
