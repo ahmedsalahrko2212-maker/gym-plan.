@@ -12,6 +12,8 @@ import WordsHomePage from './pages/WordsHomePage.jsx';
 import LearnSetPage from './pages/LearnSetPage.jsx';
 import ReviewPage from './pages/ReviewPage.jsx';
 import NotebookPage from './pages/NotebookPage.jsx';
+import VideosPage from './pages/VideosPage.jsx';
+import VideoPage from './pages/VideoPage.jsx';
 
 function Protected({ children }) {
   const { user, loading } = useAuth();
@@ -36,6 +38,8 @@ export default function App() {
       <Route path="/words/learn" element={<Protected><LearnSetPage /></Protected>} />
       <Route path="/words/review" element={<Protected><ReviewPage /></Protected>} />
       <Route path="/words/notebook" element={<Protected><NotebookPage /></Protected>} />
+      <Route path="/videos" element={<Protected><VideosPage /></Protected>} />
+      <Route path="/videos/:id" element={<Protected><VideoPage /></Protected>} />
       <Route path="*" element={<Navigate to="/dashboard" replace />} />
     </Routes>
   );

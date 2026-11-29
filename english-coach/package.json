@@ -12,7 +12,8 @@
     "test": "npm --prefix server test",
     "test:e2e": "node e2e/e2e.mjs",
     "test:daily": "node e2e/daily.e2e.mjs",
-    "test:words": "node e2e/words.e2e.mjs"
+    "test:words": "node e2e/words.e2e.mjs",
+    "test:videos": "node e2e/videos.e2e.mjs"
   },
   "engines": {
     "node": ">=22.5"

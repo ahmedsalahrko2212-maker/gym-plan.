@@ -1,3 +1,4 @@
+import { VIDEOS_STR } from './videosStrings.js';
 import { WORDS_STR } from './wordsStrings.js';
 import { DAILY } from './dailyStrings.js';
 
@@ -22,6 +23,7 @@ export const STRINGS = {
       day_locked: 'هذا اليوم مغلق بعد', come_back_tomorrow: 'الدرس التالي يُفتح غداً', previous_activity_not_done: 'أنهِ النشاط السابق أولاً',
       activities_not_done: 'لا يمكن تسجيل الدرس قبل إنهاء كل الأنشطة', task_incomplete: 'أكمل المهمة أولاً', activity_not_started: 'ابدأ النشاط أولاً',
       set_already_completed: 'أنهيت هذه المجموعة بالفعل', answer_all_questions: 'أجب عن كل الأسئلة', bank_finished: 'تعلمت كل الكلمات المتاحة',
+      watch_first: 'شاهد الفيديو حتى النهاية أولاً', video_not_found: 'الفيديو غير موجود',
       network: 'تعذر الاتصال بالخادم', generic: 'حدث خطأ، حاول مرة أخرى',
     },
     dash: {
@@ -54,6 +56,7 @@ export const STRINGS = {
     loading: 'جاري التحميل...',
     daily: DAILY.ar,
     words: WORDS_STR.ar,
+    videos: VIDEOS_STR.ar,
   },
   en: {
     appName: 'English Coach',
@@ -75,6 +78,7 @@ export const STRINGS = {
       day_locked: 'This day is locked', come_back_tomorrow: 'The next lesson opens tomorrow', previous_activity_not_done: 'Finish the previous activity first',
       activities_not_done: "You can't complete the lesson before finishing every activity", task_incomplete: 'Finish the task first', activity_not_started: 'Start the activity first',
       set_already_completed: 'This set is already finished', answer_all_questions: 'Answer every question', bank_finished: 'You learned every available word',
+      watch_first: 'Watch the video to the end first', video_not_found: 'Video not found',
       network: "Can't reach the server", generic: 'Something went wrong, please try again',
     },
     dash: {
@@ -107,5 +111,6 @@ export const STRINGS = {
     loading: 'Loading...',
     daily: DAILY.en,
     words: WORDS_STR.en,
+    videos: VIDEOS_STR.en,
   },
 };

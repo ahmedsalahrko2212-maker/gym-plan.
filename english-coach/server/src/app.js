@@ -9,6 +9,7 @@ import { SECTIONS, publicQuestions, grade, QUESTIONS } from './data/placement.js
 import { STAGES, LEVEL_TO_STAGE, LEVEL_INFO, totalLessons } from './data/curriculum.js';
 import { registerDaily } from './daily.js';
 import { registerVocab } from './vocab.js';
+import { registerVideos } from './videos.js';
 
 const COOKIE = 'ec_token';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -257,12 +258,16 @@ export function createApp({ db, secret, clientDist, secureCookies = false, clock
       words: path ? (({ dueToday, forgotten, mastered, todaySet }) => ({ dueToday, forgotten, mastered, todaySet }))(vocab.summary(req.user.id, today)) : null,
       lessonsCompleted: q.totalCompletions.get(req.user.id).n,
       daily: path ? daily.summary(req.user.id, today) : null,
+      videos: videos.summary(req.user.id),
       ...streakInfo(req.user.id, today),
     });
   });
 
   // ---------- vocabulary + spaced repetition (phase 3) ----------
   const vocab = registerVocab(app, { db, auth, HttpError, tx, localDate });
+
+  // ---------- video listening (phase 4) ----------
+  const videos = registerVideos(app, { db, auth, HttpError, localDate, addWordToNotebook: (u, w, d) => vocab.addWord(u, w, d) });
 
   // ---------- daily 60-minute lesson (phase 2) ----------
   const daily = registerDaily(app, {

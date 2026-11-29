@@ -61,7 +61,7 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      {data.words && <WordsStrip w={data.words} />}
+      {data.words && <WordsStrip w={data.words} v={data.videos} />}
 
       <section className="stats-grid">
         <Stat testid="stat-level" icon="star" tone="violet" label={t('dash.level')} value={pick(path.levelInfo)} sub={path.levelInfo.cefr} />
@@ -138,7 +138,7 @@ function TodayBox({ daily }) {
   );
 }
 
-function WordsStrip({ w }) {
+function WordsStrip({ w, v }) {
   const { t, fmt } = useI18n();
   const ts = w.todaySet;
   return (
@@ -164,6 +164,16 @@ function WordsStrip({ w }) {
         </div>
         <Link to="/words/review" className={`btn ${w.dueToday ? 'btn-primary' : 'btn-ghost'}`} data-testid="dash-review">{t('words.review.start')}</Link>
       </div>
+      {v && (
+        <div className="ws-item">
+          <span className="stat-icon tone-bg-orange"><Icon name="film" /></span>
+          <div className="flex1 min0">
+            <strong>{t('videos.title')}</strong>
+            <div className="muted small" data-testid="dash-videos">{t('videos.dashText', { c: fmt(v.completed), t: fmt(v.total) })}</div>
+          </div>
+          <Link to="/videos" className="btn btn-ghost" data-testid="dash-open-videos">{t('videos.open')}</Link>
+        </div>
+      )}
     </section>
   );
 }

@@ -131,6 +131,20 @@ CREATE TABLE IF NOT EXISTS review_log (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- Phase 4: video listening progress
+CREATE TABLE IF NOT EXISTS video_progress (
+  user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  video_id     TEXT NOT NULL,
+  watched      INTEGER NOT NULL DEFAULT 0,
+  watched_date TEXT,
+  attempts     INTEGER NOT NULL DEFAULT 0,
+  last_score   INTEGER,
+  best_score   INTEGER,
+  quiz_total   INTEGER,
+  quiz_date    TEXT,
+  PRIMARY KEY (user_id, video_id)
+);
+
 CREATE TABLE IF NOT EXISTS learned_words (
   user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   word       TEXT NOT NULL,

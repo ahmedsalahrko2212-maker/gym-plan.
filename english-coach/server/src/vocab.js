@@ -383,6 +383,12 @@ export function registerVocab(app, { db, auth, HttpError, tx, localDate }) {
         if (w) addCard(userId, w.id, 'lesson', today, schedule(newCard(), true, today));
       }
     },
+    /** Add one bank word to the notebook (e.g. a keyword from a video). Returns false if it was already there. */
+    addWord(userId, wordId, today) {
+      if (!WORD_BY_ID.get(wordId) || q.card.get(userId, wordId)) return false;
+      addCard(userId, wordId, 'video', today, { ...newCard(), due_date: today });
+      return true;
+    },
     /** Answers from the daily lesson's review activity also feed spaced repetition. */
     recordByEn(userId, en, correct, today) {
       const w = WORD_BY_EN.get(String(en).toLowerCase());

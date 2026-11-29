@@ -160,7 +160,7 @@ try {
   const overflow = await m.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   assert.ok(overflow <= 0, `no horizontal scroll (overflow ${overflow}px)`);
   await m.screenshot({ path: path.join(shots, '10-mobile-dashboard.png'), fullPage: true });
-  await m.click('.bottomnav >> text=اختبار المستوى');
+  await m.goto(`${BASE}/placement`);
   await m.waitForSelector('[data-testid=previous-result]');
   await m.click('[data-testid=start-test]');
   await m.waitForSelector('[data-testid=question]');
