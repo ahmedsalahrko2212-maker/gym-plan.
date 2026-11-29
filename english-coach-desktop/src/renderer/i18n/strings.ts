@@ -1,4 +1,5 @@
 import { DAILY } from './daily';
+import { WORDS_STR } from './words';
 /** UI text. Arabic is the default (RTL); English is available from the sidebar or Settings. */
 const ar = {
   appName: 'مدرب الإنجليزي',
@@ -54,6 +55,7 @@ const ar = {
     autosave: 'الحفظ التلقائي: كل إعداد وكل تقدم يُحفظ فوراً في قاعدة البيانات المحلية — لا يوجد زر «حفظ» للتقدم.',
   },
   daily: DAILY.ar,
+  words: WORDS_STR.ar,
   auth: {
     login: 'تسجيل الدخول', register: 'حساب جديد', name: 'الاسم', email: 'البريد الإلكتروني', password: 'كلمة المرور',
     passwordHint: '8 أحرف على الأقل', submitLogin: 'دخول', submitRegister: 'إنشاء الحساب', remember: 'تذكرني على هذا الجهاز',
@@ -165,6 +167,7 @@ const en: Shape = {
     autosave: 'Auto-save: every setting and all progress is saved immediately in the local database — there is no “save” button for progress.',
   },
   daily: DAILY.en,
+  words: WORDS_STR.en,
   auth: {
     login: 'Log in', register: 'New account', name: 'Name', email: 'Email', password: 'Password',
     passwordHint: 'At least 8 characters', submitLogin: 'Log in', submitRegister: 'Create account', remember: 'Remember me on this computer',

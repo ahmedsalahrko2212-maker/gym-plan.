@@ -14,6 +14,10 @@ import LoginPage from './pages/LoginPage';
 import PlacementPage from './pages/PlacementPage';
 import LessonsPage from './pages/LessonsPage';
 import LessonPage from './pages/LessonPage';
+import WordsPage from './pages/WordsPage';
+import LearnSetPage from './pages/LearnSetPage';
+import WordReviewPage from './pages/WordReviewPage';
+import NotebookPage from './pages/NotebookPage';
 import Shell from './components/Shell';
 import HomePage from './pages/HomePage';
 import SettingsPage from './pages/SettingsPage';
@@ -34,6 +38,10 @@ function Gate() {
         <Route path="/placement" element={<PlacementPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/lessons" element={<LessonsPage />} />
+        <Route path="/words" element={<WordsPage />} />
+        <Route path="/words/learn" element={<LearnSetPage />} />
+        <Route path="/words/review" element={<WordReviewPage />} />
+        <Route path="/words/notebook" element={<NotebookPage />} />
         <Route path="/lessons/:day" element={<LessonPage key={location.hash} />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

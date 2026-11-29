@@ -18,7 +18,7 @@ const NAV: { key: string; to: string; icon: IconName; phase: number }[] = [
   { key: 'progress', to: '/progress', icon: 'chart', phase: 6 },
   { key: 'career', to: '/career', icon: 'briefcase', phase: 7 },
 ];
-export const BUILT_PHASE = 2;
+export const BUILT_PHASE = 3;
 
 export default function Shell({ children }: { children: ReactNode }) {
   const { t, settings, update, saveState } = useApp();

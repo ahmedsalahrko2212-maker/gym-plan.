@@ -13,6 +13,7 @@ import { openDb, schemaVersion, type DB } from './db';
 import { createStore, AppError, type Store } from './store';
 import { createAccounts, localDate, type Accounts } from './account';
 import { createDaily, type Daily } from './daily';
+import { createVocab, type Vocab } from './vocab';
 import { CH, type AppInfo, type Result } from '../shared/api';
 
 // Tests can isolate their data folder; must happen before 'ready'.
@@ -37,6 +38,7 @@ let db: DB;
 let store: Store;
 let accounts: Accounts;
 let daily: Daily;
+let vocab: Vocab;
 let currentUserId: number | null = null;
 let win: BrowserWindow | null = null;
 
@@ -58,7 +60,9 @@ function start() {
   const offsetMs = testMode && process.env.EC_CLOCK_OFFSET_DAYS ? Number(process.env.EC_CLOCK_OFFSET_DAYS) * 86_400_000 : 0;
   const now = () => Date.now() + offsetMs;
   accounts = createAccounts(db, { now: () => new Date(now()) });
+  vocab = createVocab(db, { today: () => localDate(new Date(now())) });
   daily = createDaily(db, {
+    onReviewAnswers: (u, pairs) => pairs.forEach(([en, ok]) => vocab.recordByEn(u, en, ok)),
     now, today: () => localDate(new Date(now())), timeScale,
     hasPath: (u) => accounts.hasPath(u),
     onLessonComplete: (u, d, today, minutes, words) => accounts.recordLesson(u, d, today, minutes, words),
@@ -200,7 +204,24 @@ function registerIpc() {
   handle(CH.placementSaveDraft, (d) => { accounts.saveDraft(me(), d); return true as const; });
   handle(CH.placementSubmit, (answers) => accounts.submitPlacement(me(), answers));
   handle(CH.placementResult, () => accounts.placementResult(me()));
-  handle(CH.homeGet, () => accounts.home(me(), daily.summary(me())));
+  handle(CH.homeGet, () => {
+    const u = me();
+    const w = accounts.hasPath(u) ? vocab.summary(u) : null;
+    return accounts.home(u, daily.summary(u), w && { learned: w.learned, dueToday: w.dueToday, forgotten: w.forgotten, mastered: w.mastered, todaySet: w.todaySet });
+  });
+  // ---------- phase 3: vocabulary ----------
+  handle(CH.wordsSummary, () => vocab.summary(me()));
+  handle(CH.wordsPerDay, (n) => vocab.setWordsPerDay(me(), n));
+  handle(CH.wordsToday, () => vocab.todaySet(me()));
+  handle(CH.wordsQuiz, (id) => vocab.quiz(me(), id));
+  handle(CH.wordsSubmit, (id, a) => vocab.submitQuiz(me(), id, a));
+  handle(CH.wordsReview, () => vocab.review(me()));
+  handle(CH.wordsAnswer, (qid, a) => vocab.answerReview(me(), qid, a));
+  handle(CH.wordsNotebook, (f) => vocab.notebook(me(), f));
+  handle(CH.wordsWord, (id) => vocab.word(me(), id));
+  handle(CH.wordsFavorite, (id, on) => vocab.favorite(me(), id, on));
+  handle(CH.wordsGetDraft, (k) => vocab.getDraft(me(), k));
+  handle(CH.wordsSaveDraft, (k, d) => { vocab.saveDraft(me(), k, d); return true as const; });
   // ---------- phase 2: daily lessons ----------
   const dayNo = (d: unknown) => { if (!Number.isInteger(d)) throw new AppError('day_not_found'); return d as number; };
   handle(CH.lessonsOverview, () => daily.overview(me()));

@@ -135,6 +135,58 @@ export const MIGRATIONS: { version: number; name: string; sql: string }[] = [
         PRIMARY KEY (user_id, word)
       );`,
   },
+  {
+    version: 4,
+    name: 'phase 3: vocabulary notebook + spaced repetition',
+    sql: `
+      ALTER TABLE profiles ADD COLUMN words_per_day INTEGER NOT NULL DEFAULT 6;
+      CREATE TABLE user_words (
+        user_id       INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        word_id       TEXT NOT NULL,
+        source        TEXT NOT NULL DEFAULT 'set',   -- set | lesson
+        added_date    TEXT NOT NULL,
+        reps          INTEGER NOT NULL DEFAULT 0,
+        interval_days INTEGER NOT NULL DEFAULT 0,
+        ease          REAL NOT NULL DEFAULT 2.5,
+        lapses        INTEGER NOT NULL DEFAULT 0,
+        correct_count INTEGER NOT NULL DEFAULT 0,
+        wrong_count   INTEGER NOT NULL DEFAULT 0,
+        last_result   INTEGER,
+        last_reviewed TEXT,
+        due_date      TEXT NOT NULL,
+        favorite      INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (user_id, word_id)
+      );
+      CREATE INDEX idx_user_words_due ON user_words (user_id, due_date);
+      CREATE TABLE word_sets (
+        id             INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id        INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        set_no         INTEGER NOT NULL,
+        created_date   TEXT NOT NULL,
+        word_ids       TEXT NOT NULL,
+        status         TEXT NOT NULL DEFAULT 'learning',
+        completed_date TEXT,
+        quiz_result    TEXT,
+        UNIQUE (user_id, set_no)
+      );
+      CREATE TABLE review_log (
+        id         INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        word_id    TEXT NOT NULL,
+        study_date TEXT NOT NULL,
+        correct    INTEGER NOT NULL,
+        kind       TEXT NOT NULL,
+        created_at TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+      -- small per-user drafts for flows outside the daily lesson (e.g. today's word set: position, quiz answers)
+      CREATE TABLE user_drafts (
+        user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        key        TEXT NOT NULL,
+        data       TEXT NOT NULL,
+        updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+        PRIMARY KEY (user_id, key)
+      );`,
+  },
 ];
 
 export function openDb(file: string): DB {

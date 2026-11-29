@@ -1,4 +1,5 @@
 import type { ActivityKey, CourseOverview, Drafts, LessonState, PublicDay } from './course';
+import type { Card, NotebookResult, Question, ReviewAnswer, SetDto, SetResult, VocabSummary, WordDto } from './words';
 /**
  * The contract between the UI (renderer) and the main process.
  * The renderer has NO Node.js access: everything goes through these typed IPC calls (see preload).
@@ -70,6 +71,7 @@ export interface HomeData {
   user: User; profile: Profile; placement: PlacementResult | null; path: LearningPath | null;
   stats: { wordsLearned: number; streak: number; totalDays: number; studiedToday: boolean };
   plan: { totalMinutes: number; items: PlanItem[] } | null;
+  words: { learned: number; dueToday: number; forgotten: number; mastered: number; todaySet: VocabSummary['todaySet'] } | null;
   daily: { courseDays: number; completedDays: number; finished: boolean; currentDay: number | null; status: string | null; percent: number; title: Bi | null } | null;
   today: string;
 }
@@ -96,6 +98,20 @@ export interface CoachApi {
     result(): Promise<Result<{ result: PlacementResult | null; path: LearningPath | null }>>;
   };
   home: { get(): Promise<Result<HomeData>> };
+  words: {
+    summary(): Promise<Result<VocabSummary>>;
+    setPerDay(n: number): Promise<Result<VocabSummary>>;
+    todaySet(): Promise<Result<{ set: SetDto; doneToday: boolean }>>;
+    quiz(setId: number): Promise<Result<Question[]>>;
+    submitQuiz(setId: number, answers: number[]): Promise<Result<{ result: SetResult; summary: VocabSummary }>>;
+    review(): Promise<Result<{ items: Question[]; dueTotal: number }>>;
+    answer(qid: string, answer: number): Promise<Result<ReviewAnswer>>;
+    notebook(filter: { q?: string; topic?: string; status?: string }): Promise<Result<NotebookResult>>;
+    word(id: string): Promise<Result<{ word: Card | (WordDto & { state: null }); history: { study_date: string; correct: number; kind: string }[] }>>;
+    favorite(id: string, on: boolean): Promise<Result<boolean>>;
+    getDraft(key: string): Promise<Result<Record<string, unknown> | null>>;
+    saveDraft(key: string, data: Record<string, unknown>): Promise<Result<true>>;
+  };
   lessons: {
     overview(): Promise<Result<CourseOverview>>;
     open(day: number): Promise<Result<{ content: PublicDay; state: LessonState; drafts: Drafts }>>;
@@ -140,6 +156,8 @@ export const CH = {
   placementBank: 'placement:bank', placementDraft: 'placement:draft', placementSaveDraft: 'placement:saveDraft',
   placementSubmit: 'placement:submit', placementResult: 'placement:result',
   homeGet: 'home:get',
+  wordsSummary: 'words:summary', wordsPerDay: 'words:perDay', wordsToday: 'words:today', wordsQuiz: 'words:quiz', wordsSubmit: 'words:submit',
+  wordsReview: 'words:review', wordsAnswer: 'words:answer', wordsNotebook: 'words:notebook', wordsWord: 'words:word', wordsFavorite: 'words:favorite', wordsGetDraft: 'words:getDraft', wordsSaveDraft: 'words:saveDraft',
   lessonsOverview: 'lessons:overview', lessonsOpen: 'lessons:open', lessonsStart: 'lessons:start', lessonsPause: 'lessons:pause',
   lessonsHeartbeat: 'lessons:heartbeat', lessonsTask: 'lessons:task', lessonsDraft: 'lessons:draft', lessonsComplete: 'lessons:complete',
 } as const;

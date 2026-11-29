@@ -25,6 +25,8 @@ export interface DailyOptions {
   graceMs?: number;
   hasPath: (userId: number) => boolean;
   onLessonComplete: (userId: number, dayNo: number, today: string, minutes: number, words: string[]) => void;
+  /** Answers of the lesson's review activity also feed spaced repetition (phase 3). */
+  onReviewAnswers?: (userId: number, pairs: [string, boolean][]) => void;
 }
 
 export function createDaily(db: DB, o: DailyOptions) {
@@ -131,7 +133,7 @@ export function createDaily(db: DB, o: DailyOptions) {
     && arr.every((v, i) => Number.isInteger(v) && v >= 0 && v < lens[i]);
   const scoreOf = (answers: number[], keyed: { answer: number }[]) => answers.reduce((n, v, i) => n + (v === keyed[i].answer ? 1 : 0), 0);
 
-  function validateTask(dayNo: number, key: ActivityKey, result: unknown) {
+  function validateTask(userId: number, dayNo: number, key: ActivityKey, result: unknown) {
     const d = getDay(dayNo)!;
     const r = (result && typeof result === 'object' ? result : {}) as Record<string, unknown>;
     switch (key) {
@@ -158,6 +160,8 @@ export function createDaily(db: DB, o: DailyOptions) {
       case 'review': {
         const items = reviewItems(dayNo);
         if (!isIdxList(r.answers, items.map((x) => x.options.length))) throw new AppError('task_incomplete');
+        const answers = r.answers;
+        o.onReviewAnswers?.(userId, items.map((x, i) => [x.en, answers[i] === x.answer]));
         return { score: scoreOf(r.answers, items), total: items.length };
       }
       case 'quiz': {
@@ -245,7 +249,7 @@ export function createDaily(db: DB, o: DailyOptions) {
     if (!row || (row.elapsed_ms === 0 && row.running_since == null)) throw new AppError('activity_not_started');
     assertReachable(rows, key);
     if (row.task_done) throw new AppError('task_already_done');
-    const res = validateTask(dayNo, key, result);
+    const res = validateTask(userId, dayNo, key, result);
     q.saveTask.run(JSON.stringify(res), userId, dayNo, key);
     return { result: res, state: state(userId, dayNo) };
   }

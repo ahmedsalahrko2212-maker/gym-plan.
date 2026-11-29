@@ -69,6 +69,8 @@ export default function HomePage() {
         </section>
       </div>
 
+      {data.words && <WordsStrip w={data.words} />}
+
       {plan && (
         <section className="card" data-testid="plan">
           <div className="row-between">
@@ -143,5 +145,35 @@ function TodayBox({ daily }: { daily: HomeData['daily'] }) {
         ? <p className="muted small">{t('daily.msg.tomorrow')}</p>
         : <Link to={`/lessons/${daily.currentDay}`} className="btn btn-primary btn-lg" data-testid="start-lesson"><Icon name="play" size={18} /> {label}</Link>}
     </div>
+  );
+}
+
+function WordsStrip({ w }: { w: NonNullable<HomeData['words']> }) {
+  const { t, fmt } = useApp();
+  const ts = w.todaySet;
+  return (
+    <section className="card words-strip" data-testid="words-strip">
+      <div className="ws-item">
+        <span className="stat-icon tone-bg-cyan"><Icon name="words" /></span>
+        <div className="flex1 min0">
+          <strong>{t('words.today.title')}</strong>
+          <div className="muted small">
+            {ts.status === 'new' && t('words.today.newText', { n: ts.count })}
+            {ts.status === 'learning' && t('words.today.learningText', { n: ts.count })}
+            {ts.status === 'done' && t('words.today.doneText')}
+            {ts.status === 'bank_finished' && t('words.today.finishedText')}
+          </div>
+        </div>
+        {['new', 'learning'].includes(ts.status) && <Link to="/words/learn" className="btn btn-primary" data-testid="dash-learn-words">{t('words.today.start')}</Link>}
+      </div>
+      <div className="ws-item">
+        <span className="stat-icon tone-bg-violet"><Icon name="refresh" /></span>
+        <div className="flex1 min0">
+          <strong>{t('words.review.title')}</strong>
+          <div className="muted small" data-testid="dash-due">{w.dueToday ? t('words.review.text', { n: fmt(w.dueToday) }) : t('words.review.none')}</div>
+        </div>
+        <Link to="/words/review" className={`btn ${w.dueToday ? 'btn-primary' : 'btn-ghost'}`} data-testid="dash-review">{t('words.review.start')}</Link>
+      </div>
+    </section>
   );
 }
