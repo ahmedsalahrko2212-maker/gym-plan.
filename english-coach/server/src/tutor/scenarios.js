@@ -77,6 +77,55 @@ export const SCENARIOS = [
     opener: p('ماذا تعمل؟', 'What do you do?'),
     phrases: [ph("I'm a ...", 'أنا ...'), ph('I work in an office.', 'أعمل في مكتب.'), ph('I work from nine to five.', 'أعمل من التاسعة إلى الخامسة.'), ph('I like my job.', 'أحب عملي.'), ph('I want to be a ...', 'أريد أن أصبح ...')],
   },
+  // ---------- phase 7: professional English role-plays (group "work") ----------
+  {
+    id: 'pro-colleagues', group: 'work', icon: '☕', title: p('دردشة مع زميل', 'Chat with a colleague'),
+    goal: p('تتحدث مع زميل في استراحة: العطلة، القهوة، وطلب مساعدة بسيطة.', 'Chat with a colleague at a break: the weekend, coffee, and asking for a little help.'),
+    role: 'a friendly colleague called Sara in the office kitchen on Monday morning',
+    opener: p('صباح الخير! كيف كانت عطلتك؟', 'Good morning! How was your weekend?'),
+    phrases: [ph('It was great, thanks.', 'كانت رائعة، شكراً.'), ph('Do you want a coffee?', 'هل تريد قهوة؟'), ph('Can you help me with this?', 'هل يمكنك مساعدتي في هذا؟'), ph('Thanks for your help.', 'شكراً لمساعدتك.'), ph('See you at lunch.', 'أراك في الغداء.')],
+  },
+  {
+    id: 'pro-meetings', group: 'work', icon: '🗓️', title: p('اجتماع الفريق', 'Team meeting'),
+    goal: p('تشارك في اجتماع قصير: تقول ماذا تعمل هذا الأسبوع، توافق، وتسأل سؤالاً.', 'Join a short meeting: say what you are working on this week, agree, and ask a question.'),
+    role: 'a team manager leading a short weekly team meeting, asking each person for an update',
+    opener: p('صباح الخير جميعاً. لنبدأ. على ماذا تعمل هذا الأسبوع؟', "Good morning, everyone. Let's start. What are you working on this week?"),
+    phrases: [ph('This week I am working on ...', 'هذا الأسبوع أعمل على ...'), ph('I agree with you.', 'أتفق معك.'), ph('I have a question.', 'لدي سؤال.'), ph('Can you repeat that, please?', 'هل يمكنك تكرار ذلك؟'), ph('When is the deadline?', 'متى موعد التسليم؟')],
+  },
+  {
+    id: 'pro-problems', group: 'work', icon: '🛠️', title: p('شرح مشكلة', 'Explain a problem'),
+    goal: p('تشرح مشكلة في العمل: ما هي، ومتى بدأت، وماذا جربت، وتطلب حلاً.', 'Explain a problem at work: what it is, when it started, what you tried, and ask for a fix.'),
+    role: 'a calm IT support person or office technician who asks simple questions to understand the problem',
+    opener: p('أهلاً، أنا من الدعم الفني. ما المشكلة؟', 'Hi, I am from IT support. What is the problem?'),
+    phrases: [ph("My computer doesn't work.", 'حاسوبي لا يعمل.'), ph('It started this morning.', 'بدأت هذا الصباح.'), ph('I tried to restart it.', 'حاولت إعادة تشغيله.'), ph('It is urgent.', 'إنه أمر عاجل.'), ph('Can you fix it today?', 'هل يمكنك إصلاحه اليوم؟')],
+  },
+  {
+    id: 'pro-questions', group: 'work', icon: '❓', title: p('أسئلة للمدير', 'Questions for your manager'),
+    goal: p('تسأل مديرك عن مهمة جديدة: المسؤول، الموعد، والأولوية.', 'Ask your manager about a new task: who is responsible, the deadline, and the priority.'),
+    role: 'a kind manager who just gave the learner a new task (a short report) and waits for their questions',
+    opener: p('لدي مهمة جديدة لك: تقرير قصير. هل لديك أسئلة؟', 'I have a new task for you: a short report. Do you have any questions?'),
+    phrases: [ph('When is the deadline?', 'متى موعد التسليم؟'), ph('Who can help me?', 'من يمكنه مساعدتي؟'), ph('Is it urgent?', 'هل هو عاجل؟'), ph('How can I do this?', 'كيف أفعل هذا؟'), ph('Can you explain it again?', 'هل يمكنك شرحها مرة أخرى؟')],
+  },
+  {
+    id: 'pro-phone', group: 'work', icon: '📞', title: p('مكالمة عمل', 'A work phone call'),
+    goal: p('تتصل بشركة، تطلب شخصاً، وتترك رسالة مع رقمك.', 'Call a company, ask for a person, and leave a message with your number.'),
+    role: 'a receptionist at Blue Bank answering the phone; the person the learner wants (Ms. Sara) is not in the office today',
+    opener: p('صباح الخير، البنك الأزرق. كيف يمكنني مساعدتك؟', 'Good morning, Blue Bank. How can I help you?'),
+    phrases: [ph('Hello, this is ... from ...', 'مرحباً، معك ... من ...'), ph('Can I speak to Ms. Sara, please?', 'هل يمكنني التحدث مع الأستاذة سارة؟'), ph('Can I leave a message?', 'هل يمكنني ترك رسالة؟'), ph('Can she call me back?', 'هل يمكنها معاودة الاتصال بي؟'), ph('My number is ...', 'رقمي هو ...')],
+  },
+  {
+    id: 'pro-interview', group: 'work', icon: '🤝', title: p('مقابلة عمل', 'Job interview'),
+    goal: p('تجيب عن أسئلة مقابلة عمل: عن نفسك، خبرتك، نقاط قوتك، ولماذا تريد الوظيفة.', 'Answer interview questions: about you, your experience, strengths, and why you want the job.'),
+    role: 'a friendly job interviewer for an entry-level office job; ask one classic interview question at a time',
+    opener: p('أهلاً، تفضل اجلس. حدثني عن نفسك.', 'Hello, please sit down. Tell me about yourself.'),
+    phrases: [ph('I am ... and I am from ...', 'أنا ... ومن ...'), ph('I have ... years of experience.', 'لدي خبرة ... سنوات.'), ph('I am a fast learner.', 'أتعلم بسرعة.'), ph('I work well in a team.', 'أعمل جيداً ضمن فريق.'), ph('What are the working hours?', 'ما ساعات العمل؟')],
+  },
+  {
+    id: 'pro-customers', group: 'work', icon: '🙋', title: p('خدمة عميل', 'Help a customer'),
+    goal: p('أنت الموظف: تستقبل عميلاً لديه مشكلة، تعتذر، تفهم الطلب، وتقدم حلاً.', 'You are the employee: welcome a customer with a problem, apologise, understand, and offer a solution.'),
+    role: 'a customer whose new phone does not charge; the LEARNER is the shop employee, so you answer their questions and react to their solution',
+    opener: p('مرحباً. اشتريت هذا الهاتف الأسبوع الماضي، لكنه لا يشحن.', 'Hello. I bought this phone last week, but it does not charge.'),
+    phrases: [ph("I'm sorry for the problem.", 'أعتذر عن المشكلة.'), ph('Do you have the receipt?', 'هل معك الإيصال؟'), ph('Let me check for you.', 'دعني أتحقق لك.'), ph('We can change it today.', 'يمكننا استبداله اليوم.'), ph('Is there anything else?', 'هل هناك شيء آخر؟')],
+  },
 ];
-
 export const scenarioById = (id) => SCENARIOS.find((s) => s.id === id) || null;

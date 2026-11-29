@@ -1,4 +1,5 @@
 import { EXAMS_STR } from './examsStrings.js';
+import { CAREER_STR, COACH_STR } from './careerStrings.js';
 import { TUTOR_STR } from './tutorStrings.js';
 import { VIDEOS_STR } from './videosStrings.js';
 import { WORDS_STR } from './wordsStrings.js';
@@ -12,15 +13,17 @@ export const STRINGS = {
     langToggle: 'English',
     auth: {
       login: 'تسجيل الدخول', register: 'حساب جديد', name: 'الاسم', email: 'البريد الإلكتروني', password: 'كلمة المرور',
-      passwordHint: '٨ أحرف على الأقل', submitLogin: 'دخول', submitRegister: 'إنشاء الحساب',
+      passwordHint: '8 أحرف على الأقل', submitLogin: 'دخول', submitRegister: 'إنشاء الحساب',
       noAccount: 'ليس لديك حساب؟', haveAccount: 'لديك حساب بالفعل؟',
       welcomeTitle: 'ابدأ رحلتك نحو الطلاقة',
       features: ['اختبار يحدد مستواك بدقة', 'مسار تعلم مخصص لك', 'خطة يومية مدتها ساعة', 'تتبع الكلمات والالتزام'],
     },
     errors: {
-      invalid_name: 'الاسم يجب أن يكون بين ٢ و٦٠ حرفاً', invalid_email: 'البريد الإلكتروني غير صحيح',
-      weak_password: 'كلمة المرور يجب أن تكون ٨ أحرف على الأقل', email_taken: 'هذا البريد مسجل بالفعل',
-      invalid_credentials: 'البريد أو كلمة المرور غير صحيحة', invalid_minutes: 'مدة المذاكرة يجب أن تكون بين ١٠ و٢٤٠ دقيقة',
+      invalid_track: 'مجال غير معروف', track_not_found: 'المجال غير موجود', unit_not_found: 'الوحدة غير موجودة', invalid_word: 'كلمة غير صحيحة',
+      invalid_task: 'مهمة غير معروفة', email_too_short: 'الرسالة قصيرة جداً', email_too_long: 'الرسالة طويلة جداً (2000 حرف كحد أقصى)', too_many_attempts: 'محاولات كثيرة، انتظر بضع دقائق ثم حاول مرة أخرى', wrong_password: 'كلمة المرور غير صحيحة', bad_origin: 'طلب مرفوض لأسباب أمنية', unauthorized: 'انتهت الجلسة، سجّل الدخول مرة أخرى',
+      invalid_name: 'الاسم يجب أن يكون بين 2 و60 حرفاً', invalid_email: 'البريد الإلكتروني غير صحيح',
+      weak_password: 'كلمة المرور يجب أن تكون 8 أحرف على الأقل', email_taken: 'هذا البريد مسجل بالفعل',
+      invalid_credentials: 'البريد أو كلمة المرور غير صحيحة', invalid_minutes: 'مدة المذاكرة يجب أن تكون بين 10 و240 دقيقة',
       already_completed_today: 'أكملت درس اليوم بالفعل 🎉', placement_required: 'أكمل اختبار تحديد المستوى أولاً',
       day_locked: 'هذا اليوم مغلق بعد', come_back_tomorrow: 'الدرس التالي يُفتح غداً', previous_activity_not_done: 'أنهِ النشاط السابق أولاً',
       activities_not_done: 'لا يمكن تسجيل الدرس قبل إنهاء كل الأنشطة', task_incomplete: 'أكمل المهمة أولاً', activity_not_started: 'ابدأ النشاط أولاً',
@@ -38,7 +41,7 @@ export const STRINGS = {
       level: 'مستواك الحالي', stage: 'المرحلة الحالية', words: 'كلمات تعلمتها', streak: 'أيام الالتزام المتتالية',
       totalDays: 'إجمالي أيام المذاكرة', progress: 'نسبة تقدمك نحو الطلاقة', startLesson: 'ابدأ درس اليوم',
       doneToday: 'أكملت درس اليوم ✓ — راجع الكلمات', lessonOf: 'الدرس {n} من {t}',
-      noPlacementTitle: 'لنحدد مستواك أولاً', noPlacementText: 'اختبار قصير (حوالي ١٠ دقائق) يقيس الحروف والأصوات والكلمات والجمل والاستماع، ثم نجهز لك مسار التعلم المناسب.',
+      noPlacementTitle: 'لنحدد مستواك أولاً', noPlacementText: 'اختبار قصير (حوالي 10 دقائق) يقيس الحروف والأصوات والكلمات والجمل والاستماع، ثم نجهز لك مسار التعلم المناسب.',
       startPlacement: 'ابدأ اختبار تحديد المستوى', roadmap: 'مسار التعلم', todayPlan: 'خطة اليوم', min: 'د',
       days: 'يوم', status: { done: 'مكتملة', skipped: 'تم تجاوزها', current: 'الحالية', locked: 'لاحقاً' },
     },
@@ -59,6 +62,12 @@ export const STRINGS = {
       goals: { fluent_speaking: 'التحدث بطلاقة وثقة', work: 'العمل', travel: 'السفر', study: 'الدراسة', exams: 'الامتحانات (IELTS/TOEFL)' },
       selfLevels: { absolute_beginner: 'مبتدئ تماماً', beginner: 'مبتدئ', intermediate: 'متوسط', advanced: 'متقدم' },
       languages: { ar: 'العربية', en: 'English' },
+      careerLink: 'مسار الإنجليزية المهنية: اختر أو غيّر مجالك من قسم «العمل».', careerOpen: 'افتح قسم العمل',
+      security: 'الأمان والخصوصية', securityHint: 'بياناتك محفوظة على الخادم ومرتبطة بحسابك فقط، وتظهر على أي جهاز تسجّل الدخول منه.',
+      changePassword: 'تغيير كلمة المرور', currentPassword: 'كلمة المرور الحالية', newPassword: 'كلمة المرور الجديدة',
+      passwordChanged: 'تم تغيير كلمة المرور ✓ — تم تسجيل خروج الأجهزة الأخرى.',
+      deleteAccount: 'حذف الحساب نهائياً', deleteHint: 'يحذف حسابك وكل بياناتك (الدروس، الكلمات، الامتحانات، المحادثات). لا يمكن التراجع.',
+      deleteConfirm: 'هل أنت متأكد؟ سيتم حذف كل بياناتك نهائياً.', deleteBtn: 'احذف حسابي',
     },
     loading: 'جاري التحميل...',
     daily: DAILY.ar,
@@ -66,6 +75,8 @@ export const STRINGS = {
     videos: VIDEOS_STR.ar,
     tutor: TUTOR_STR.ar,
     exams: EXAMS_STR.ar,
+    career: CAREER_STR.ar,
+    coach: COACH_STR.ar,
   },
   en: {
     appName: 'English Coach',
@@ -80,6 +91,8 @@ export const STRINGS = {
       features: ['A test that pinpoints your level', 'A learning path made for you', 'A one-hour daily plan', 'Track words and consistency'],
     },
     errors: {
+      invalid_track: 'Unknown field', track_not_found: 'Field not found', unit_not_found: 'Unit not found', invalid_word: 'Invalid word',
+      invalid_task: 'Unknown task', email_too_short: 'The email is too short', email_too_long: 'The email is too long (2000 characters max)', too_many_attempts: 'Too many attempts — wait a few minutes and try again', wrong_password: 'Wrong password', bad_origin: 'Request refused for security reasons', unauthorized: 'Your session ended, please log in again',
       invalid_name: 'Name must be 2–60 characters', invalid_email: 'Invalid email address',
       weak_password: 'Password must be at least 8 characters', email_taken: 'This email is already registered',
       invalid_credentials: 'Wrong email or password', invalid_minutes: 'Study time must be 10–240 minutes',
@@ -121,6 +134,12 @@ export const STRINGS = {
       goals: { fluent_speaking: 'Speak fluently & confidently', work: 'Work', travel: 'Travel', study: 'Study', exams: 'Exams (IELTS/TOEFL)' },
       selfLevels: { absolute_beginner: 'Absolute beginner', beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced' },
       languages: { ar: 'العربية', en: 'English' },
+      careerLink: 'Professional English track: choose or change your field in the “Career” section.', careerOpen: 'Open Career',
+      security: 'Security & privacy', securityHint: 'Your data is stored on the server, linked only to your account, and appears on every device you log in from.',
+      changePassword: 'Change password', currentPassword: 'Current password', newPassword: 'New password',
+      passwordChanged: 'Password changed ✓ — other devices were logged out.',
+      deleteAccount: 'Delete account permanently', deleteHint: 'Deletes your account and all your data (lessons, words, exams, conversations). This cannot be undone.',
+      deleteConfirm: 'Are you sure? All your data will be deleted permanently.', deleteBtn: 'Delete my account',
     },
     loading: 'Loading...',
     daily: DAILY.en,
@@ -128,5 +147,7 @@ export const STRINGS = {
     videos: VIDEOS_STR.en,
     tutor: TUTOR_STR.en,
     exams: EXAMS_STR.en,
+    career: CAREER_STR.en,
+    coach: COACH_STR.en,
   },
 };

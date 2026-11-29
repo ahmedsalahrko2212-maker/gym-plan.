@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import { useI18n } from '../i18n/I18nContext.jsx';
 import { useAuth } from '../AuthContext.jsx';
@@ -91,8 +91,52 @@ export default function ProfilePage() {
             <input name="field" value={form.field} onChange={set('field')} placeholder={t('profile.fieldPlaceholder')} maxLength={80} /></label>
         </div>
         {msg && <div className={`alert alert-${msg.type}`} role="status" data-testid="profile-msg">{msg.text}</div>}
+        <p className="hint small">💼 {t('profile.careerLink')} <Link to="/career" className="link">{t('profile.careerOpen')}</Link></p>
         <button className="btn btn-primary btn-lg" disabled={busy} data-testid="profile-save">{t('profile.save')}</button>
       </form>
+      <Security />
     </div>
+  );
+}
+
+function Security() {
+  const { t } = useI18n();
+  const { refresh } = useAuth();
+  const nav = useNavigate();
+  const [pw, setPw] = useState({ current: '', next: '' });
+  const [del, setDel] = useState('');
+  const [msg, setMsg] = useState(null);
+  const change = async (e) => {
+    e.preventDefault(); setMsg(null);
+    try { await api('POST', '/api/auth/password', pw); setPw({ current: '', next: '' }); setMsg({ type: 'success', text: t('profile.passwordChanged') }); } catch (err) { setMsg({ type: 'error', text: t(`errors.${err.code}`) }); }
+  };
+  const remove = async (e) => {
+    e.preventDefault(); setMsg(null);
+    if (!window.confirm(t('profile.deleteConfirm'))) return;
+    try { await api('POST', '/api/auth/delete-account', { password: del }); await refresh(); nav('/login'); } catch (err) { setMsg({ type: 'error', text: t(`errors.${err.code}`) }); }
+  };
+  return (
+    <section className="card" data-testid="security">
+      <h3 className="section-title">🔒 {t('profile.security')}</h3>
+      <p className="hint">{t('profile.securityHint')}</p>
+      <form className="form" onSubmit={change} data-testid="password-form">
+        <h4>{t('profile.changePassword')}</h4>
+        <div className="grid-2">
+          <label className="field"><span>{t('profile.currentPassword')}</span>
+            <input type="password" autoComplete="current-password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} required dir="ltr" /></label>
+          <label className="field"><span>{t('profile.newPassword')}</span>
+            <input type="password" autoComplete="new-password" minLength={8} maxLength={128} value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} required dir="ltr" /></label>
+        </div>
+        <button className="btn btn-ghost" data-testid="password-save">{t('profile.changePassword')}</button>
+      </form>
+      {msg && <div className={`alert alert-${msg.type} mt`} role="status" data-testid="security-msg">{msg.text}</div>}
+      <form className="form danger-zone" onSubmit={remove}>
+        <h4>{t('profile.deleteAccount')}</h4>
+        <p className="muted small">{t('profile.deleteHint')}</p>
+        <label className="field"><span>{t('auth.password')}</span>
+          <input type="password" autoComplete="current-password" value={del} onChange={(e) => setDel(e.target.value)} required dir="ltr" /></label>
+        <button className="btn btn-danger" data-testid="delete-account">{t('profile.deleteBtn')}</button>
+      </form>
+    </section>
   );
 }

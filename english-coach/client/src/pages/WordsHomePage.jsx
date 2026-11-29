@@ -53,6 +53,7 @@ export default function WordsHomePage() {
               {[5, 6, 7, 8].map((n) => <option key={n} value={n}>{fmt(n)}</option>)}
             </select>
           </label>
+          {s.wordsToday < s.wordsPerDay && <p className="hint small" data-testid="coach-cap">🧠 {t('coach.wordsCap', { n: fmt(s.wordsToday) })}</p>}
         </section>
 
         <section className="card action-card" data-testid="review-card">

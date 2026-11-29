@@ -130,7 +130,7 @@ export function setQuiz(setId, wordIds) {
 }
 
 // ======================================================================
-export function registerVocab(app, { db, auth, HttpError, tx, localDate }) {
+export function registerVocab(app, { db, auth, HttpError, tx, localDate, getWordsCap = () => null }) {
   const q = {
     card: db.prepare('SELECT * FROM user_words WHERE user_id = ? AND word_id = ?'),
     cards: db.prepare('SELECT * FROM user_words WHERE user_id = ?'),
@@ -187,7 +187,9 @@ export function registerVocab(app, { db, auth, HttpError, tx, localDate }) {
     };
   }
 
-  const wordsPerDay = (userId) => q.perDay.get(userId)?.words_per_day || 6;
+  const ownSetting = (userId) => q.perDay.get(userId)?.words_per_day || 6;
+  /** The smart coach lowers new words per day while the learner is forgetting words (more review, less new). */
+  const wordsPerDay = (userId, today) => { const cap = today ? getWordsCap(userId, today) : null; return cap ? Math.min(ownSetting(userId), cap) : ownSetting(userId); };
 
   function summary(userId, today) {
     syncLegacy(userId, today);
@@ -204,13 +206,13 @@ export function registerVocab(app, { db, auth, HttpError, tx, localDate }) {
       byTopic[WORD_BY_ID.get(c.word_id).topic]++;
     }
     const last = q.lastSet.get(userId);
-    let todaySet = { status: 'new', count: wordsPerDay(userId) };
+    let todaySet = { status: 'new', count: wordsPerDay(userId, today) };
     if (last && last.status === 'learning') todaySet = { status: 'learning', id: last.id, setNo: last.set_no, count: JSON.parse(last.word_ids).length };
     else if (last && last.completed_date === today) todaySet = { status: 'done', id: last.id, setNo: last.set_no, count: JSON.parse(last.word_ids).length };
-    const remaining = WORDS.filter((w) => !cards.some((c) => c.word_id === w.id)).length;
+    const remaining = WORDS.filter((w) => !w.track && !cards.some((c) => c.word_id === w.id)).length;
     if (todaySet.status === 'new' && remaining === 0) todaySet = { status: 'bank_finished', count: 0 };
     return {
-      ...counts, bankTotal: WORDS.length, remaining, wordsPerDay: wordsPerDay(userId), todaySet,
+      ...counts, bankTotal: WORDS.filter((w) => !w.track).length, remaining, wordsPerDay: ownSetting(userId), wordsToday: wordsPerDay(userId, today), todaySet,
       topics: TOPICS.map((t) => ({ ...t, learned: byTopic[t.id], total: WORDS.filter((w) => w.topic === t.id).length })),
     };
   }
@@ -249,7 +251,7 @@ export function registerVocab(app, { db, auth, HttpError, tx, localDate }) {
     if (last && last.status === 'learning') return res.json({ set: setDto(last, userId, today) });
     if (last && last.completed_date === today) return res.json({ set: setDto(last, userId, today), doneToday: true });
     const have = new Set(q.cards.all(userId).map((r) => r.word_id));
-    const ids = WORDS.filter((w) => !have.has(w.id)).slice(0, wordsPerDay(userId)).map((w) => w.id);
+    const ids = WORDS.filter((w) => !w.track && !have.has(w.id)).slice(0, wordsPerDay(userId, today)).map((w) => w.id);
     if (!ids.length) throw new HttpError(409, 'bank_finished');
     const { lastInsertRowid } = q.insertSet.run(userId, (last?.set_no || 0) + 1, today, JSON.stringify(ids));
     res.status(201).json({ set: setDto(q.set.get(lastInsertRowid, userId), userId, today) });
@@ -376,6 +378,12 @@ export function registerVocab(app, { db, auth, HttpError, tx, localDate }) {
   return {
     summary,
     count(userId, today) { syncLegacy(userId, today); return q.count.get(userId).n; },
+    /** Notebook state of some words (career section). */
+    states(userId, ids, today) {
+      const out = {};
+      for (const id of ids) { const r = q.card.get(userId, id); out[id] = r ? { status: statusOf(r, today), dueToday: r.due_date <= today } : null; }
+      return out;
+    },
     /** Words finished in a daily lesson join the notebook (first review tomorrow). */
     addLearned(userId, enList, today) {
       for (const en of enList) {
@@ -384,9 +392,9 @@ export function registerVocab(app, { db, auth, HttpError, tx, localDate }) {
       }
     },
     /** Add one bank word to the notebook (e.g. a keyword from a video). Returns false if it was already there. */
-    addWord(userId, wordId, today) {
+    addWord(userId, wordId, today, source = 'video') {
       if (!WORD_BY_ID.get(wordId) || q.card.get(userId, wordId)) return false;
-      addCard(userId, wordId, 'video', today, { ...newCard(), due_date: today });
+      addCard(userId, wordId, source, today, { ...newCard(), due_date: today });
       return true;
     },
     /** Words missed in an exam come back in today's review. */

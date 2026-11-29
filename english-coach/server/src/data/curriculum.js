@@ -9,10 +9,10 @@ export const STAGES = [
     id: 'foundations', cefr: 'Pre-A1', lessons: 20,
     title: { ar: 'الأساسيات: الحروف والأصوات', en: 'Foundations: Letters & Sounds' },
     description: {
-      ar: 'تتعلم الحروف الإنجليزية وأصواتها، وأول ١٠٠ كلمة، وتحيات بسيطة.',
+      ar: 'تتعلم الحروف الإنجليزية وأصواتها، وأول 100 كلمة، وتحيات بسيطة.',
       en: 'Learn the English alphabet and its sounds, your first 100 words and simple greetings.',
     },
-    skills: { ar: ['الأبجدية', 'النطق', 'التحيات', 'الأرقام ١–٢٠'], en: ['Alphabet', 'Pronunciation', 'Greetings', 'Numbers 1–20'] },
+    skills: { ar: ['الأبجدية', 'النطق', 'التحيات', 'الأرقام 1–20'], en: ['Alphabet', 'Pronunciation', 'Greetings', 'Numbers 1–20'] },
     words: [
       w('hello', 'مرحباً'), w('yes', 'نعم'), w('no', 'لا'), w('please', 'من فضلك'), w('thank you', 'شكراً'),
       w('sorry', 'آسف'), w('name', 'اسم'), w('I', 'أنا'), w('you', 'أنت'), w('good', 'جيد'),

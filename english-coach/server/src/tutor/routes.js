@@ -25,7 +25,7 @@ function aiError(e) {
   return null;
 }
 
-export function registerTutor(app, { db, auth, HttpError, localDate, ai, speech, clock = Date.now, addWordToNotebook, addStudyMinutes }) {
+export function registerTutor(app, { db, auth, HttpError, localDate, ai, speech, clock = Date.now, addWordToNotebook, addStudyMinutes, getLevel = () => null }) {
   const q = {
     insertSession: db.prepare(`INSERT INTO tutor_sessions (user_id, scenario, study_date, started_at, last_beat, level, model)
       VALUES (?, ?, ?, ?, ?, ?, ?)`),
@@ -100,7 +100,7 @@ export function registerTutor(app, { db, auth, HttpError, localDate, ai, speech,
       ai: ai.enabled, model: ai.model, speech: speech.enabled ? 'azure' : 'browser',
       minutesToday: minutesToday(req.user.id, today), minutesGoal: DAILY_MINUTES,
       scenarios: SCENARIOS.map((s) => ({
-        id: s.id, icon: s.icon, title: s.title, goal: s.goal,
+        id: s.id, icon: s.icon, title: s.title, goal: s.goal, group: s.group || 'daily',
         practiced: sessions.filter((x) => x.scenario === s.id).length,
       })),
       history: sessions.map((s) => {
@@ -120,7 +120,10 @@ export function registerTutor(app, { db, auth, HttpError, localDate, ai, speech,
     const sc = scenarioById(req.body?.scenario);
     if (!sc) throw new HttpError(400, 'invalid_scenario');
     const today = localDate(req.body?.today);
-    const level = q.profile.get(req.user.id)?.level || 'pre_a1';
+    const placed = q.profile.get(req.user.id)?.level || 'pre_a1';
+    const order = ['pre_a1', 'a1', 'a2', 'b1', 'b2'];
+    const coached = getLevel(req.user.id, today);
+    const level = coached && order.indexOf(coached) > order.indexOf(placed) ? coached : placed;
     const now = clock();
     const { lastInsertRowid } = q.insertSession.run(req.user.id, sc.id, today, now, now, level, ai.model);
     q.insertTurn.run(lastInsertRowid, 0, 'tutor', sc.opener.en, sc.opener.ar, '', null, null, '[]', null, null, JSON.stringify({ opener: true }));

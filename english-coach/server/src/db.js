@@ -212,6 +212,39 @@ CREATE TABLE IF NOT EXISTS exam_reviews (
   completed_date TEXT
 );
 
+-- Phase 7: professional English + adaptive coach
+CREATE TABLE IF NOT EXISTS career_progress (
+  user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  item_type   TEXT NOT NULL,                  -- unit | track
+  item_id     TEXT NOT NULL,
+  attempts    INTEGER NOT NULL DEFAULT 0,
+  last_score  INTEGER,
+  best_score  INTEGER,
+  total       INTEGER,
+  completed   INTEGER NOT NULL DEFAULT 0,
+  last_date   TEXT,
+  PRIMARY KEY (user_id, item_type, item_id)
+);
+
+CREATE TABLE IF NOT EXISTS career_writing (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  task_id      TEXT NOT NULL,
+  text         TEXT NOT NULL,
+  checks       TEXT NOT NULL,                 -- JSON: rule-based checks
+  ai           TEXT,                          -- JSON: AI feedback (when configured)
+  score        INTEGER NOT NULL,
+  created_date TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_career_writing_user ON career_writing (user_id, task_id);
+
+CREATE TABLE IF NOT EXISTS coach_state (
+  user_id      INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  difficulty   INTEGER NOT NULL,              -- 0 beginner .. 3 advanced
+  changed_date TEXT NOT NULL,
+  history      TEXT NOT NULL DEFAULT '[]'
+);
+
 CREATE TABLE IF NOT EXISTS learned_words (
   user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   word       TEXT NOT NULL,
@@ -232,6 +265,9 @@ export function openDb(file = process.env.DB_PATH || path.join(VAR_DIR, 'app.db'
 function migrate(db) {
   const cols = db.prepare('PRAGMA table_info(profiles)').all().map((c) => c.name);
   if (!cols.includes('words_per_day')) db.exec('ALTER TABLE profiles ADD COLUMN words_per_day INTEGER NOT NULL DEFAULT 6');
+  const ucols = db.prepare('PRAGMA table_info(users)').all().map((c) => c.name);
+  if (!ucols.includes('token_version')) db.exec('ALTER TABLE users ADD COLUMN token_version INTEGER NOT NULL DEFAULT 0');
+  if (!cols.includes('career_track')) db.exec("ALTER TABLE profiles ADD COLUMN career_track TEXT NOT NULL DEFAULT 'general'");
 }
 
 /** Run fn inside a transaction. */

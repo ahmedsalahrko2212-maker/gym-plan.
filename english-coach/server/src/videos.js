@@ -8,7 +8,7 @@ import { WORD_BY_EN } from './data/wordBank.js';
 
 const PLACEMENT_TO_LEVEL = { pre_a1: 'beginner', a1: 'beginner', a2: 'elementary', b1: 'intermediate', b2: 'advanced' };
 
-export function registerVideos(app, { db, auth, HttpError, localDate, addWordToNotebook }) {
+export function registerVideos(app, { db, auth, HttpError, localDate, addWordToNotebook, getLevel = () => null }) {
   const q = {
     progress: db.prepare('SELECT * FROM video_progress WHERE user_id = ?'),
     one: db.prepare('SELECT * FROM video_progress WHERE user_id = ? AND video_id = ?'),
@@ -39,7 +39,8 @@ export function registerVideos(app, { db, auth, HttpError, localDate, addWordToN
     const prog = Object.fromEntries(q.progress.all(req.user.id).map((p) => [p.video_id, p]));
     const placement = q.path.get(req.user.id)?.level;
     res.json({
-      recommendedLevel: PLACEMENT_TO_LEVEL[placement] || 'beginner',
+      // the smart coach's current difficulty (it starts from the placement level and moves with results)
+      recommendedLevel: getLevel(req.user.id, localDate(req.query.today)) || PLACEMENT_TO_LEVEL[placement] || 'beginner',
       levels: LEVELS.map((l) => ({
         ...l,
         total: VIDEOS.filter((v) => v.level === l.id).length,

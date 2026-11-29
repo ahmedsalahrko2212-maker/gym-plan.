@@ -19,6 +19,11 @@ export function AuthProvider({ children }) {
   }, [setLang]);
 
   useEffect(() => { refresh(); }, [refresh]);
+  useEffect(() => {
+    const onExpired = () => refresh();
+    window.addEventListener('ec:unauthorized', onExpired);
+    return () => window.removeEventListener('ec:unauthorized', onExpired);
+  }, [refresh]);
 
   const login = async (email, password) => { await api('POST', '/api/auth/login', { email, password }); await refresh(); };
   const register = async (name, email, password, uiLanguage) => {

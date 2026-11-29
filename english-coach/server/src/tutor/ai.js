@@ -53,6 +53,19 @@ export const ReportSchema = z.object({
   next_steps_ar: z.array(z.string()).describe('2-3 concrete, small next steps in Arabic'),
 });
 
+/** Feedback on a short professional email written by the learner (phase 7). */
+export const WritingSchema = z.object({
+  score: z.number().int().describe('0-100: how well the email does the task for a beginner (clear purpose, polite, understandable)'),
+  corrected: z.string().describe("The learner's email with grammar/spelling fixed, kept simple and close to their words"),
+  feedback_ar: z.string().describe('2-3 short, kind sentences in simple Arabic: what is good and the most important fix'),
+  mistakes: z.array(z.object({ wrong: z.string(), right: z.string(), explanation_ar: z.string() })).describe('Up to 4 most important mistakes; empty if none'),
+  useful_phrase: z.object({ en: z.string(), ar: z.string() }).describe('One professional phrase that would improve this email'),
+});
+
+const WRITING_PROMPT = `You are "Coach", a kind English writing teacher for Arabic-speaking beginners (A1-A2) who are learning to write short work emails.
+Check the learner's email for the given task. Be encouraging and simple. Keep the corrected version short and at the learner's level; do not rewrite it into advanced English.
+Explanations are in simple Arabic. Never invent facts about the learner.`;
+
 // ---------------- prompts ----------------
 /** Identical for every learner and every session: cached across all users. */
 export const SYSTEM_PROMPT = `You are "Coach", a warm, patient English speaking tutor inside the English Coach app.
@@ -174,6 +187,15 @@ ${transcript}`,
         }],
         schema: ReportSchema,
         maxTokens: 6000,
+      });
+    },
+    /** Feedback on a short work email (career section). */
+    async writing({ task, text }) {
+      return call({
+        system: [{ type: 'text', text: WRITING_PROMPT }],
+        messages: [{ role: 'user', content: `Task: ${task}\n\nLearner's email:\n<email>\n${text}\n</email>` }],
+        schema: WritingSchema,
+        maxTokens: 3000,
       });
     },
   };

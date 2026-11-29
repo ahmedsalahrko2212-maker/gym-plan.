@@ -9,7 +9,7 @@ import { createSpeech } from './tutor/speech.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-/** Use JWT_SECRET if set; otherwise create one once and keep it in var/ so logins survive restarts. */
+/** Use JWT_SECRET if set (required in production); otherwise create one once and keep it in var/ so logins survive restarts. */
 function loadSecret() {
   if (process.env.JWT_SECRET) return process.env.JWT_SECRET;
   const file = path.join(VAR_DIR, 'jwt-secret');
@@ -24,6 +24,7 @@ const app = createApp({
   secret: loadSecret(),
   clientDist: path.resolve(__dirname, '..', '..', 'client', 'dist'),
   secureCookies: process.env.COOKIE_SECURE === 'true',
+  trustProxy: process.env.TRUST_PROXY === '1' || process.env.TRUST_PROXY === 'true', // set on Render/Railway/behind nginx
   // For demos/tests only: e.g. 0.01 makes the 60-minute lesson last 36 seconds.
   timeScale: Number(process.env.LESSON_TIME_SCALE) > 0 ? Number(process.env.LESSON_TIME_SCALE) : 1,
   examsAlwaysOpen: process.env.EXAMS_ALWAYS_OPEN === '1', // demo only: take exams without waiting 7 / 30 days

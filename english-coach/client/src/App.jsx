@@ -19,6 +19,9 @@ import TutorSessionPage from './pages/TutorSessionPage.jsx';
 import ExamsPage from './pages/ExamsPage.jsx';
 import ExamPage from './pages/ExamPage.jsx';
 import ExamReviewPage from './pages/ExamReviewPage.jsx';
+import CareerPage from './pages/CareerPage.jsx';
+import CareerTrackPage from './pages/CareerTrackPage.jsx';
+import CareerUnitPage from './pages/CareerUnitPage.jsx';
 
 function Protected({ children }) {
   const { user, loading } = useAuth();
@@ -50,6 +53,9 @@ export default function App() {
       <Route path="/exams" element={<Protected><ExamsPage /></Protected>} />
       <Route path="/exams/review/:id" element={<Protected><ExamReviewPage /></Protected>} />
       <Route path="/exams/:id" element={<Protected><ExamPage /></Protected>} />
+      <Route path="/career" element={<Protected><CareerPage /></Protected>} />
+      <Route path="/career/tracks/:id" element={<Protected><CareerTrackPage /></Protected>} />
+      <Route path="/career/units/:id" element={<Protected><CareerUnitPage /></Protected>} />
       <Route path="*" element={<Navigate to="/dashboard" replace />} />
     </Routes>
   );

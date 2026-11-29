@@ -15,7 +15,11 @@ export async function api(method, url, body) {
     throw new ApiError(0, 'network');
   }
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiError(res.status, data.error || 'generic');
+  if (!res.ok) {
+    // session ended on this device (e.g. password changed on another one): let the app send the learner to login
+    if (res.status === 401 && !url.startsWith('/api/auth/')) window.dispatchEvent(new Event('ec:unauthorized'));
+    throw new ApiError(res.status, data.error || 'generic');
+  }
   return data;
 }
 

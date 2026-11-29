@@ -14,6 +14,7 @@ export default function Layout({ children }) {
     { to: '/tutor', icon: 'mic', label: t('tutor.nav') },
     { to: '/words', icon: 'words', label: t('words.nav') },
     { to: '/videos', icon: 'film', label: t('videos.nav') },
+    { to: '/career', icon: 'briefcase', label: t('career.nav') },
     { to: '/exams', icon: 'chart', label: t('exams.nav') },
     { to: '/placement', icon: 'test', label: t('nav.placement') },
     { to: '/profile', icon: 'user', label: t('nav.profile') },

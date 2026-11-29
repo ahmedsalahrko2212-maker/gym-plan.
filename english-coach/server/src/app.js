@@ -14,6 +14,8 @@ import { registerTutor } from './tutor/routes.js';
 import { createTutorAI } from './tutor/ai.js';
 import { createSpeech } from './tutor/speech.js';
 import { registerExams } from './exams/routes.js';
+import { registerCareer } from './career.js';
+import { registerCoach, DIFFICULTY, DIFF_TO_TUTOR_LEVEL } from './coach.js';
 
 const COOKIE = 'ec_token';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -37,9 +39,53 @@ function addDays(date, n) {
   return d.toISOString().slice(0, 10);
 }
 
-export function createApp({ db, secret, clientDist, secureCookies = false, clock = Date.now, timeScale = 1, graceMs = 30_000, ai = createTutorAI(), speech = createSpeech(), examsAlwaysOpen = false }) {
+/** Small in-memory limiter for login/register (per IP + per email): blocks password guessing. */
+export function createLimiter({ max, windowMs, clock = Date.now }) {
+  const hits = new Map();
+  return {
+    blocked(key) { const h = hits.get(key); return Boolean(h && h.until > clock() && h.n >= max); },
+    fail(key) {
+      const now = clock();
+      const h = hits.get(key);
+      if (!h || h.until <= now) hits.set(key, { n: 1, until: now + windowMs }); else h.n += 1;
+      if (hits.size > 10_000) for (const [k, v] of hits) if (v.until <= now) hits.delete(k);
+    },
+    reset(key) { hits.delete(key); },
+  };
+}
+
+const CSP = [
+  "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com", "font-src 'self' https://fonts.gstatic.com",
+  "img-src 'self' data: blob: https://upload.wikimedia.org", "media-src 'self' blob: https://upload.wikimedia.org", "connect-src 'self'",
+  "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'",
+].join('; ');
+
+export function createApp({ db, secret, clientDist, secureCookies = false, clock = Date.now, timeScale = 1, graceMs = 30_000, ai = createTutorAI(), speech = createSpeech(), examsAlwaysOpen = false, trustProxy = false }) {
   const app = express();
   app.disable('x-powered-by');
+  if (trustProxy) app.set('trust proxy', 1); // behind Render/Railway/nginx: real client IP + https detection
+
+  // ---------- security headers ----------
+  app.use((req, res, next) => {
+    res.set({
+      'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'same-origin',
+      'Permissions-Policy': 'microphone=(self), camera=(), geolocation=()', 'Cross-Origin-Opener-Policy': 'same-origin',
+      'Content-Security-Policy': CSP,
+    });
+    if (secureCookies) res.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+    if (req.path.startsWith('/api/')) res.set('Cache-Control', 'no-store');
+    next();
+  });
+  // ---------- CSRF defence: state-changing API calls must come from this site (plus SameSite=Lax cookies) ----------
+  app.use('/api', (req, _res, next) => {
+    if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
+    const origin = req.get('origin');
+    if (!origin) return next(); // same-origin fetches from older browsers / server-to-server tests
+    let host = '';
+    try { host = new URL(origin).host; } catch { /* invalid */ }
+    const expected = (trustProxy && req.get('x-forwarded-host')) || req.get('host');
+    return host && host === expected ? next() : next(new HttpError(403, 'bad_origin'));
+  });
   app.use(express.json({ limit: '100kb' }));
   app.use(cookieParser());
 
@@ -58,8 +104,10 @@ export function createApp({ db, secret, clientDist, secureCookies = false, clock
     totalCompletions: db.prepare('SELECT COUNT(*) AS n FROM lesson_completions WHERE user_id = ?'),
   };
 
+  const tokenVersion = db.prepare('SELECT token_version FROM users WHERE id = ?');
   function issue(res, userId) {
-    const token = jwt.sign({ sub: userId }, secret, { expiresIn: '30d' });
+    // v = token version: changing the password (or deleting the account) logs out every other device
+    const token = jwt.sign({ sub: userId, v: tokenVersion.get(userId).token_version }, secret, { expiresIn: '30d', algorithm: 'HS256' });
     res.cookie(COOKIE, token, {
       httpOnly: true, sameSite: 'lax', secure: secureCookies, maxAge: 30 * 24 * 3600 * 1000, path: '/',
     });
@@ -67,9 +115,9 @@ export function createApp({ db, secret, clientDist, secureCookies = false, clock
 
   function auth(req, _res, next) {
     try {
-      const payload = jwt.verify(req.cookies?.[COOKIE] || '', secret);
+      const payload = jwt.verify(req.cookies?.[COOKIE] || '', secret, { algorithms: ['HS256'] });
       const user = q.userById.get(payload.sub);
-      if (!user) throw new Error('gone');
+      if (!user || (payload.v ?? 0) !== tokenVersion.get(user.id).token_version) throw new Error('gone');
       req.user = user;
       next();
     } catch {
@@ -137,7 +185,12 @@ export function createApp({ db, secret, clientDist, secureCookies = false, clock
   }
 
   // ---------- auth ----------
+  const loginLimiter = createLimiter({ max: 8, windowMs: 15 * 60_000, clock });   // per IP + email
+  const ipLimiter = createLimiter({ max: 40, windowMs: 15 * 60_000, clock });      // per IP (many people can share one IP)
+  const registerLimiter = createLimiter({ max: 30, windowMs: 60 * 60_000, clock });
   app.post('/api/auth/register', (req, res) => {
+    if (registerLimiter.blocked(req.ip)) throw new HttpError(429, 'too_many_attempts');
+    registerLimiter.fail(req.ip);
     const { name, email, password, uiLanguage } = req.body || {};
     const cleanName = typeof name === 'string' ? name.trim() : '';
     const cleanEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
@@ -157,15 +210,39 @@ export function createApp({ db, secret, clientDist, secureCookies = false, clock
 
   app.post('/api/auth/login', (req, res) => {
     const { email, password } = req.body || {};
+    const key = `${req.ip}|${typeof email === 'string' ? email.trim().toLowerCase() : ''}`;
+    if (loginLimiter.blocked(key) || ipLimiter.blocked(req.ip)) throw new HttpError(429, 'too_many_attempts');
     const user = typeof email === 'string' ? q.userByEmail.get(email.trim().toLowerCase()) : null;
-    if (!user || typeof password !== 'string' || !bcrypt.compareSync(password, user.password_hash)) {
+    if (!user || typeof password !== 'string' || password.length > 128 || !bcrypt.compareSync(password, user.password_hash)) {
+      loginLimiter.fail(key);
+      ipLimiter.fail(req.ip);
       throw new HttpError(401, 'invalid_credentials');
     }
+    loginLimiter.reset(key);
     issue(res, user.id);
     res.json({ user: q.userById.get(user.id) });
   });
 
   app.post('/api/auth/logout', (_req, res) => {
+    res.clearCookie(COOKIE, { path: '/' });
+    res.json({ ok: true });
+  });
+
+  app.post('/api/auth/password', auth, (req, res) => {
+    const { current, next } = req.body || {};
+    const row = q.userByEmail.get(req.user.email);
+    if (typeof current !== 'string' || !bcrypt.compareSync(current, row.password_hash)) throw new HttpError(401, 'wrong_password');
+    if (typeof next !== 'string' || next.length < 8 || next.length > 128) throw bad('weak_password');
+    db.prepare('UPDATE users SET password_hash = ?, token_version = token_version + 1 WHERE id = ?').run(bcrypt.hashSync(next, 10), req.user.id);
+    issue(res, req.user.id); // this device stays logged in; other devices must log in again
+    res.json({ ok: true });
+  });
+
+  /** Delete the account and ALL its data (cascade). Requires the password. */
+  app.post('/api/auth/delete-account', auth, (req, res) => {
+    const row = q.userByEmail.get(req.user.email);
+    if (typeof req.body?.password !== 'string' || !bcrypt.compareSync(req.body.password, row.password_hash)) throw new HttpError(401, 'wrong_password');
+    db.prepare('DELETE FROM users WHERE id = ?').run(req.user.id);
     res.clearCookie(COOKIE, { path: '/' });
     res.json({ ok: true });
   });
@@ -263,19 +340,26 @@ export function createApp({ db, secret, clientDist, secureCookies = false, clock
       videos: videos.summary(req.user.id),
       tutor: tutor.summary(req.user.id, today),
       exams: exams.summary(req.user.id, today),
+      career: career.summary(req.user.id, today),
+      coach: path ? coach.plan(req.user.id, today) : null,
       ...streakInfo(req.user.id, today),
     });
   });
 
   // ---------- vocabulary + spaced repetition (phase 3) ----------
-  const vocab = registerVocab(app, { db, auth, HttpError, tx, localDate });
+  const vocab = registerVocab(app, { db, auth, HttpError, tx, localDate, getWordsCap: (u, d) => coach.wordsCap(u, d) });
 
   // ---------- video listening (phase 4) ----------
-  const videos = registerVideos(app, { db, auth, HttpError, localDate, addWordToNotebook: (u, w, d) => vocab.addWord(u, w, d) });
+  const videos = registerVideos(app, {
+    db, auth, HttpError, localDate, addWordToNotebook: (u, w, d) => vocab.addWord(u, w, d),
+    getLevel: (u, d) => { const x = coach.difficulty(u, d); return x == null ? null : DIFFICULTY[x]; },
+  });
 
   // ---------- AI voice tutor (phase 5) ----------
   const tutor = registerTutor(app, {
     db, auth, HttpError, localDate, ai, speech, clock,
+    // the conversation level follows the coach's difficulty, never below the placement level
+    getLevel: (u, d) => { const x = coach.difficulty(u, d); return x == null ? null : DIFF_TO_TUTOR_LEVEL[x]; },
     addWordToNotebook: (u, w, d) => vocab.addWord(u, w, d),
     addStudyMinutes: (u, d, m) => db.prepare(`INSERT INTO study_days (user_id, study_date, minutes) VALUES (?, ?, ?)
       ON CONFLICT(user_id, study_date) DO UPDATE SET minutes = minutes + excluded.minutes`).run(u, d, m),
@@ -289,6 +373,15 @@ export function createApp({ db, secret, clientDist, secureCookies = false, clock
     db, auth, HttpError, tx, localDate, recordLesson, clock, timeScale, graceMs,
     onReviewAnswers: (userId, pairs, today) => pairs.forEach(([en, ok]) => vocab.recordByEn(userId, en, ok, today)),
     hasPath: (userId) => Boolean(q.path.get(userId)),
+  });
+
+  // ---------- professional English + smart coach (phase 7) ----------
+  const career = registerCareer(app, { db, auth, HttpError, localDate, ai, vocab, speech });
+  const coach = registerCoach(app, {
+    db, auth, localDate,
+    getExamSummary: (u, d) => exams.summary(u, d),
+    getCareerSummary: (u, d) => career.summary(u, d),
+    getDailySummary: (u, d) => daily.summary(u, d),
   });
 
   app.get('/api/health', (_req, res) => res.json({ ok: true }));

@@ -1,8 +1,8 @@
 {
   "name": "english-coach",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
-  "description": "Personal English coach for Arabic speakers — phase 1",
+  "description": "Personal English coach for Arabic speakers",
   "scripts": {
     "setup": "npm --prefix server install && npm --prefix client install",
     "build": "npm --prefix client run build",
@@ -15,7 +15,9 @@
     "test:words": "node e2e/words.e2e.mjs",
     "test:videos": "node e2e/videos.e2e.mjs",
     "test:tutor": "node e2e/tutor.e2e.mjs",
-    "test:exams": "node e2e/exams.e2e.mjs"
+    "test:exams": "node e2e/exams.e2e.mjs",
+    "test:career": "node e2e/career.e2e.mjs",
+    "test:all": "npm test && npm run build && npm run test:e2e && npm run test:daily && npm run test:words && npm run test:videos && npm run test:tutor && npm run test:exams && npm run test:career"
   },
   "engines": {
     "node": ">=22.5"

@@ -104,7 +104,8 @@ test('without API keys the tutor reports it is not configured (no fake answers)'
   assert.equal(st.ai, false);
   assert.equal(st.speech, 'browser');
   assert.equal(st.minutesGoal, 20);
-  assert.equal(st.scenarios.length, 10);
+  assert.equal(st.scenarios.length, 17);
+  assert.equal(st.scenarios.filter((s) => s.group === 'work').length, 7);
   assert.equal((await api('POST', '/api/tutor/sessions', { scenario: 'introductions' })).body.error, 'ai_not_configured');
   assert.equal((await api('GET', '/api/speech/tts?text=hello')).body.error, 'speech_not_configured');
 });

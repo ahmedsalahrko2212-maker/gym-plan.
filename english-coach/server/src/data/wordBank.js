@@ -6,6 +6,7 @@
  *    example, example in Arabic, usage situation (ar), usage situation (en)]
  * Every word used in the 7 starter lessons is included (checked by tests).
  */
+import { PRO_WORD_ROWS } from './professional.js';
 
 export const TOPICS = [
   { id: 'greetings', icon: '👋', title: { ar: 'التحيات والتعارف', en: 'Greetings & introductions' } },
@@ -14,6 +15,7 @@ export const TOPICS = [
   { id: 'daily', icon: '🏠', title: { ar: 'الحياة اليومية', en: 'Daily life' } },
   { id: 'phrases', icon: '❓', title: { ar: 'الأسئلة والعبارات المفيدة', en: 'Questions & useful phrases' } },
   { id: 'numbers', icon: '🔢', title: { ar: 'الأرقام', en: 'Numbers' } },
+  { id: 'work', icon: '💼', title: { ar: 'إنجليزية العمل', en: 'English for work' } },
 ];
 
 export const POS = {
@@ -272,11 +274,15 @@ const RAW = {
 
 export const slug = (en) => en.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
-export const WORDS = Object.entries(RAW).flatMap(([topic, rows]) => rows.map(
-  ([en, ar, ipa, say, pos, example, exampleAr, sitAr, sitEn]) => ({
-    id: slug(en), en, ar, ipa, say, pos, topic, example, exampleAr, situation: { ar: sitAr, en: sitEn },
-  }),
-));
+const toWord = (topic, track) => ([en, ar, ipa, say, pos, example, exampleAr, sitAr, sitEn]) => ({
+  id: slug(en), en, ar, ipa, say, pos, topic, example, exampleAr, situation: { ar: sitAr, en: sitEn }, ...(track ? { track } : {}),
+});
+
+/** General words (daily sets) followed by professional words (learned in the career section, never in daily sets). */
+export const WORDS = [
+  ...Object.entries(RAW).flatMap(([topic, rows]) => rows.map(toWord(topic))),
+  ...PRO_WORD_ROWS.map(({ track, row }) => toWord('work', track)(row)),
+];
 
 export const WORD_BY_ID = new Map(WORDS.map((w) => [w.id, w]));
 export const WORD_BY_EN = new Map(WORDS.map((w) => [w.en.toLowerCase(), w]));

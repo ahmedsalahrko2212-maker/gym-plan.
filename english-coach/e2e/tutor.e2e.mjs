@@ -146,7 +146,7 @@ try {
   assert.match(await page.innerText('[data-testid=dash-tutor]'), /0 من 20/);
   await page.click('[data-testid=dash-tutor-open]');
   await page.waitForSelector('[data-testid=scenario-introductions]');
-  assert.equal(await page.locator('.scenario-card').count(), 10);
+  assert.equal(await page.locator('.scenario-card').count(), 17, '10 daily + 7 work scenarios');
   assert.equal(await page.locator('[data-testid=tutor-not-configured]').count(), 0);
   await page.screenshot({ path: path.join(shots, '80-tutor-home.png'), fullPage: true });
   log('dashboard → AI tutor: 10 scenarios, 0/20 minutes today');

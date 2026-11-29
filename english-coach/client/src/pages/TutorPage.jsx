@@ -48,20 +48,24 @@ export default function TutorPage() {
 
       <ul className="tips-list">{t('tutor.tips').map((x) => <li key={x}>💡 {x}</li>)}</ul>
 
-      <h2 className="section-title">{t('tutor.chooseScenario')}</h2>
-      <div className="scenario-grid">
-        {st.scenarios.map((s) => (
-          <button key={s.id} type="button" className="card scenario-card" disabled={!st.ai || Boolean(busy)} onClick={() => start(s.id)} data-testid={`scenario-${s.id}`}>
-            <span className="sc-icon">{s.icon}</span>
-            <strong>{pick(s.title)}</strong>
-            <small className="muted">{pick(s.goal)}</small>
-            <span className="sc-foot">
-              {s.practiced > 0 && <span className="chip chip-soft">{t('tutor.practiced', { n: s.practiced })}</span>}
-              <span className="chip">{busy === s.id ? '…' : t('tutor.start')}</span>
-            </span>
-          </button>
-        ))}
-      </div>
+      {[['daily', t('tutor.chooseScenario')], ['work', t('tutor.workScenarios')]].map(([group, title]) => (
+        <div key={group}>
+          <h2 className="section-title">{group === 'work' && <Icon name="briefcase" />} {title}</h2>
+          <div className="scenario-grid" data-testid={`scenarios-${group}`}>
+            {st.scenarios.filter((s) => s.group === group).map((s) => (
+              <button key={s.id} type="button" className="card scenario-card" disabled={!st.ai || Boolean(busy)} onClick={() => start(s.id)} data-testid={`scenario-${s.id}`}>
+                <span className="sc-icon">{s.icon}</span>
+                <strong>{pick(s.title)}</strong>
+                <small className="muted">{pick(s.goal)}</small>
+                <span className="sc-foot">
+                  {s.practiced > 0 && <span className="chip chip-soft">{t('tutor.practiced', { n: s.practiced })}</span>}
+                  <span className="chip">{busy === s.id ? '…' : t('tutor.start')}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
 
       <section className="card">
         <h3 className="section-title"><Icon name="clock" /> {t('tutor.history')}</h3>

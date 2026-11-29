@@ -61,7 +61,9 @@ export default function DashboardPage() {
         </div>
       </section>
 
+      {data.coach && <CoachPanel c={data.coach} />}
       {data.exams && <ExamStrip e={data.exams} />}
+      {data.career && <CareerStrip c={data.career} />}
       {data.words && <WordsStrip w={data.words} v={data.videos} tutor={data.tutor} />}
 
       <section className="stats-grid">
@@ -206,6 +208,67 @@ function ExamStrip({ e }) {
         {e.pendingReviews > 0 && <div className="small">🎯 {t('exams.reviewsTitle')}: {fmt(e.pendingReviews)}</div>}
       </div>
       <Link to="/exams" className={`btn ${urgent ? 'btn-primary' : 'btn-ghost'}`} data-testid="dash-exams">{t('exams.nav')}</Link>
+    </section>
+  );
+}
+
+function CoachPanel({ c }) {
+  const { t, pick, fmt } = useI18n();
+  const reason = (it) => t(`coach.reasons.${it.reason}`, { n: fmt(it.count ?? 0), u: it.unit ? pick(it.unit.title) : '' });
+  return (
+    <section className="card coach-panel" data-testid="coach">
+      <div className="row-between wrap">
+        <div>
+          <h3 className="section-title"><Icon name="star" /> {t('coach.title')}</h3>
+          <p className="muted small">{t('coach.subtitle')}</p>
+        </div>
+        <span className="chip" data-testid="coach-level">{t('coach.level')}: {t(`coach.levels.${c.difficulty.level}`)}</span>
+      </div>
+      {c.difficulty.changedNow && <div className="alert alert-success" data-testid="coach-change">{t(`coach.${c.difficulty.changedNow}`)}</div>}
+      <div className="coach-skills">
+        {['listening', 'conversation', 'memory'].map((k) => {
+          const s = c.skills[k];
+          return (
+            <div key={k} className={`coach-skill st-${s.status}`} data-testid={`coach-${k}`}>
+              <div className="row-between"><strong>{t(`coach.skills.${k}`)}</strong><span className="small" dir="ltr">{s.score == null ? '—' : `${fmt(s.score)}%`}</span></div>
+              <div className="bar"><span style={{ width: `${s.score ?? 0}%` }} /></div>
+              <small className="cs-status">{t(`coach.status.${s.status}`)}</small>
+            </div>
+          );
+        })}
+      </div>
+      {c.wordsCap && <p className="hint small">🧠 {t('coach.wordsCap', { n: fmt(c.wordsCap) })}</p>}
+      <div className="row-between"><h4>{t('coach.planTitle')}</h4>{c.plan.length > 0 && <small className="muted">{t('coach.total', { m: fmt(c.totalMinutes) })}</small>}</div>
+      {c.plan.length === 0 ? <p className="muted" data-testid="coach-empty">{t('coach.empty')}</p> : (
+        <ol className="coach-plan" data-testid="coach-plan">
+          {c.plan.map((it) => (
+            <li key={it.id} className={`cp-item ${it.reason?.endsWith('_weak') ? 'focus' : ''}`} data-testid={`plan-${it.kind}`}>
+              <div className="flex1 min0">
+                <strong>{t(`coach.kinds.${it.kind}`)}{it.video ? ` · ${pick(it.video.title)}` : ''}</strong>
+                <div className="muted small">{reason(it)}</div>
+              </div>
+              <span className="chip chip-soft" dir="ltr">{fmt(it.minutes)} {t('coach.min')}</span>
+              <Link to={it.link} className="btn btn-primary btn-sm" data-testid={`plan-go-${it.kind}`}>{t('coach.go')}</Link>
+            </li>
+          ))}
+        </ol>
+      )}
+      <p className="hint small">{t('coach.levelRule', { s: 85 })}</p>
+    </section>
+  );
+}
+
+function CareerStrip({ c }) {
+  const { t, pick, fmt } = useI18n();
+  return (
+    <section className="card exam-strip" data-testid="career-strip">
+      <span className="stat-icon tone-bg-cyan"><Icon name="briefcase" /></span>
+      <div className="flex1 min0">
+        <strong>{t('career.title')} · {c.track.icon} {pick(c.track.title)}</strong>
+        <div className="muted small">{t('career.unitsDone', { n: fmt(c.unitsDone), t: fmt(c.unitsTotal) })} · {t('career.words', { s: fmt(c.trackWordsSaved), t: fmt(c.trackWordsTotal) })}</div>
+        {c.next && <div className="small">{t('career.next', { u: pick(c.next.title) })}</div>}
+      </div>
+      <Link to={c.next ? `/career/units/${c.next.id}` : '/career'} className="btn btn-ghost" data-testid="dash-career">{t('career.open')}</Link>
     </section>
   );
 }
