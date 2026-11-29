@@ -11,6 +11,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { openDb, schemaVersion, type DB } from './db';
 import { createStore, AppError, type Store } from './store';
+import { createAccounts, type Accounts } from './account';
 import { CH, type AppInfo, type Result } from '../shared/api';
 
 // Tests can isolate their data folder; must happen before 'ready'.
@@ -33,6 +34,8 @@ const CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inl
 
 let db: DB;
 let store: Store;
+let accounts: Accounts;
+let currentUserId: number | null = null;
 let win: BrowserWindow | null = null;
 
 if (!app.requestSingleInstanceLock()) {
@@ -47,6 +50,8 @@ if (!app.requestSingleInstanceLock()) {
 function start() {
   db = openDb(path.join(app.getPath('userData'), 'english-coach.db'));
   store = createStore(db, safeStorage);
+  accounts = createAccounts(db);
+  currentUserId = accounts.resumeFromToken(store.kv.get('session')); // "remember me" from last time
   serveRenderer();
   lockDownSessions();
   registerIpc();
@@ -157,6 +162,33 @@ function registerIpc() {
   handle(CH.secretsSet, (name, value) => store.setSecret(name, value));
   handle(CH.secretsClear, (name) => store.clearSecret(name));
   handle(CH.secretsRegion, (region) => store.setAzureRegion(region));
+
+  // ---------- phase 1: accounts ----------
+  const me = () => { if (currentUserId == null) throw new AppError('unauthorized'); return currentUserId; };
+  const signIn = (out: { session: unknown; userId: number }, remember: unknown) => {
+    accounts.forgetToken(store.kv.get('session'));
+    store.kv.del('session');
+    currentUserId = out.userId;
+    if (remember === true) store.kv.set('session', accounts.createRememberToken(out.userId));
+    return out.session;
+  };
+  handle(CH.authCurrent, () => (currentUserId == null ? null : accounts.session(currentUserId)));
+  handle(CH.authRegister, (input) => signIn(accounts.register(input), (input as { remember?: unknown })?.remember));
+  handle(CH.authLogin, (input) => signIn(accounts.login(input), (input as { remember?: unknown })?.remember));
+  handle(CH.authLogout, () => { accounts.forgetToken(store.kv.get('session')); store.kv.del('session'); currentUserId = null; return true as const; });
+  handle(CH.authPassword, (cur, next) => {
+    accounts.changePassword(me(), cur, next);
+    if (store.kv.get('session')) store.kv.set('session', accounts.createRememberToken(me())); // keep this computer remembered
+    return true as const;
+  });
+  handle(CH.authDelete, (password) => { accounts.deleteAccount(me(), password); store.kv.del('session'); currentUserId = null; return true as const; });
+  handle(CH.profileUpdate, (patch) => accounts.updateProfile(me(), patch));
+  handle(CH.placementBank, () => { me(); return accounts.bank(); });
+  handle(CH.placementDraft, () => accounts.getDraft(me()));
+  handle(CH.placementSaveDraft, (d) => { accounts.saveDraft(me(), d); return true as const; });
+  handle(CH.placementSubmit, (answers) => accounts.submitPlacement(me(), answers));
+  handle(CH.placementResult, () => accounts.placementResult(me()));
+  handle(CH.homeGet, () => accounts.home(me()));
 }
 
 app.on('before-quit', () => { try { db?.close(); } catch { /* already closed */ } });

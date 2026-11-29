@@ -8,6 +8,23 @@ import { CH, type CoachApi } from '../shared/api';
 const call = (ch: string, ...args: unknown[]) => ipcRenderer.invoke(ch, ...args);
 
 const api: CoachApi = {
+  auth: {
+    current: () => call(CH.authCurrent),
+    register: (input) => call(CH.authRegister, input),
+    login: (input) => call(CH.authLogin, input),
+    logout: () => call(CH.authLogout),
+    changePassword: (current, next) => call(CH.authPassword, current, next),
+    deleteAccount: (password) => call(CH.authDelete, password),
+  },
+  profile: { update: (patch) => call(CH.profileUpdate, patch) },
+  placement: {
+    bank: () => call(CH.placementBank),
+    draft: () => call(CH.placementDraft),
+    saveDraft: (d) => call(CH.placementSaveDraft, d),
+    submit: (answers) => call(CH.placementSubmit, answers),
+    result: () => call(CH.placementResult),
+  },
+  home: { get: () => call(CH.homeGet) },
   app: {
     info: () => call(CH.appInfo),
     openDataFolder: () => call(CH.openDataFolder),

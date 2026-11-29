@@ -111,7 +111,14 @@ export function createStore(db: DB, crypto: Crypto) {
   }
   function setWindowState(s: object) { q.put.run('windowState', JSON.stringify(s)); }
 
-  return { getSettings, setSettings, secretsStatus, setSecret, clearSecret, setAzureRegion, readSecret, getWindowState, setWindowState };
+  /** Internal values (not user settings), e.g. the "remember me" token. */
+  const kv = {
+    get: (key: string): string | null => { const v = rawGet(key); try { return v ? JSON.parse(v) : null; } catch { return null; } },
+    set: (key: string, value: string) => { q.put.run(key, JSON.stringify(value)); },
+    del: (key: string) => { db.prepare('DELETE FROM settings WHERE key = ?').run(key); },
+  };
+
+  return { kv, getSettings, setSettings, secretsStatus, setSecret, clearSecret, setAzureRegion, readSecret, getWindowState, setWindowState };
 }
 
 export type Store = ReturnType<typeof createStore>;

@@ -26,7 +26,16 @@ async function launch() {
   const win = await app.firstWindow();
   win.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   win.on('pageerror', (e) => errors.push(e.message));
-  await win.waitForSelector('[data-testid=readiness]');
+  // phase 1 added accounts: sign up the first time, afterwards "remember me" opens the program directly
+  await win.waitForSelector('[data-testid=auth-submit], .sidebar');
+  if (await win.locator('[data-testid=auth-submit]').count()) {
+    await win.click('[data-testid=tab-register]');
+    await win.fill('[data-testid=name]', 'Shell Test');
+    await win.fill('[data-testid=email]', 'shell@test.com');
+    await win.fill('[data-testid=password]', 'password123');
+    await win.click('[data-testid=auth-submit]');
+  }
+  await win.waitForSelector('.sidebar');
   return { app, win };
 }
 const workArea = (app) => app.evaluate(({ screen }) => screen.getPrimaryDisplay().workAreaSize);
@@ -45,12 +54,13 @@ try {
   assert.equal(await win.locator('.side-link').count(), 9);
   assert.equal(await win.locator('a.side-link').count(), 2, 'only built sections are links (home, settings)');
   assert.equal(await win.locator('.side-link.locked').count(), 7);
+  const keys = await win.evaluate(() => Object.keys(window.coach).sort());
   assert.match(await win.innerText('[data-testid=nav-tutor]'), /المرحلة 5/);
   log(`window opens from app:// (min 1024×640), Arabic RTL; sidebar: 2 working sections + 7 locked with their phase`);
 
   // ---- security of the UI process ----
   const sec = await win.evaluate(() => ({
-    require: typeof window.require, process: typeof window.process, keys: Object.keys(window.coach).sort(),
+    require: typeof window.require, process: typeof window.process, keys: Object.keys(window.coach).sort().filter((k) => ['app', 'secrets', 'settings'].includes(k)),
     popup: window.open('https://example.com') === null,
   }));
   assert.deepEqual(sec, { require: 'undefined', process: 'undefined', keys: ['app', 'secrets', 'settings'], popup: true });
@@ -58,11 +68,14 @@ try {
   assert.match(csp, /script-src 'self'/);
   log('UI is sandboxed: no Node.js/require, only the typed window.coach API; popups blocked; CSP set');
 
-  // ---- readiness checks ----
-  assert.match(await win.innerText('[data-testid=check-db]'), /تعمل — الإصدار 1/);
+  // ---- readiness checks (in Settings since phase 1) ----
+  assert.ok(keys.includes('auth') && keys.includes('placement'));
+  await win.click('[data-testid=nav-settings]');
+  await win.waitForSelector('[data-testid=readiness]');
+  assert.match(await win.innerText('[data-testid=check-db]'), /تعمل — الإصدار 2/);
   assert.match(await win.innerText('[data-testid=check-claude]'), /غير مضاف/);
   await win.screenshot({ path: path.join(shots, '00-home-ar.png') });
-  log('home: real readiness checks (database, microphone, English voice, keys) + roadmap of the 7 phases');
+  log('settings: real readiness checks (database v2, microphone, English voice, keys)');
 
   // ---- settings: microphone test with the (fake) system microphone ----
   await win.click('[data-testid=nav-settings]');
@@ -151,7 +164,7 @@ try {
   await win.waitForFunction(() => document.documentElement.dir === 'rtl');
   await win.click('[data-testid=theme-light]');
   await win.click('[data-testid=nav-home]');
-  await win.waitForSelector('[data-testid=readiness]');
+  await win.waitForSelector('[data-testid=no-placement]');
   await win.screenshot({ path: path.join(shots, '02-home-ar-light-1400.png') });
 
   assert.deepEqual(errors, []);

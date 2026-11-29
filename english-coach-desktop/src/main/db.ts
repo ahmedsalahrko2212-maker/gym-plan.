@@ -28,6 +28,63 @@ export const MIGRATIONS: { version: number; name: string; sql: string }[] = [
         updated_at TEXT NOT NULL DEFAULT (datetime('now'))
       );`,
   },
+  {
+    version: 2,
+    name: 'phase 1: accounts, profiles, placement test, learning path',
+    sql: `
+      CREATE TABLE users (
+        id            INTEGER PRIMARY KEY AUTOINCREMENT,
+        email         TEXT NOT NULL UNIQUE COLLATE NOCASE,
+        name          TEXT NOT NULL,
+        password_hash TEXT NOT NULL,
+        created_at    TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+      -- "remember me" sessions on this computer (only a SHA-256 of the token is stored)
+      CREATE TABLE sessions (
+        token_hash TEXT PRIMARY KEY,
+        user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        last_used  TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+      CREATE TABLE profiles (
+        user_id       INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+        goal          TEXT NOT NULL DEFAULT 'fluent_speaking',
+        daily_minutes INTEGER NOT NULL DEFAULT 60,
+        field         TEXT NOT NULL DEFAULT '',
+        self_level    TEXT NOT NULL DEFAULT 'absolute_beginner',
+        updated_at    TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+      CREATE TABLE placement_results (
+        id             INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id        INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        level          TEXT NOT NULL,
+        score          INTEGER NOT NULL,
+        max_score      INTEGER NOT NULL,
+        section_scores TEXT NOT NULL,
+        answers        TEXT NOT NULL,
+        created_at     TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+      -- unfinished placement test, saved after every answer
+      CREATE TABLE placement_drafts (
+        user_id    INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+        answers    TEXT NOT NULL,
+        idx        INTEGER NOT NULL,
+        updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+      CREATE TABLE learning_paths (
+        user_id             INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+        level               TEXT NOT NULL,
+        start_stage_index   INTEGER NOT NULL,
+        current_stage_index INTEGER NOT NULL,
+        created_at          TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+      CREATE TABLE study_days (
+        user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        study_date TEXT NOT NULL,
+        minutes    INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (user_id, study_date)
+      );`,
+  },
 ];
 
 export function openDb(file: string): DB {

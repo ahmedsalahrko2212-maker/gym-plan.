@@ -1,5 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
-import { AZURE_REGIONS, type AppInfo, type SecretName, type SecretsStatus } from '../../shared/api';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { AZURE_REGIONS, GOALS, SELF_LEVELS, type AppInfo, type PlacementResult, type Profile, type SecretName, type SecretsStatus } from '../../shared/api';
+import { useAuth } from '../lib/auth';
+import { bestVoice as pickVoice, micPermission, type MicState } from '../lib/audio';
 import { bridge, call, type ApiError } from '../lib/api';
 import { useApp } from '../lib/settings';
 import { bestVoice, loadVoices, microphones, recordTest, speak } from '../lib/audio';
@@ -14,6 +17,8 @@ export default function SettingsPage() {
         <p className="muted">{t('settings.subtitle')}</p>
       </header>
       {error && <div className="alert alert-error">{t(`errors.${error}`)}</div>}
+
+      <Account />
 
       <section className="card" data-testid="general">
         <h2 className="card-title">{t('settings.general')}</h2>
@@ -42,6 +47,8 @@ export default function SettingsPage() {
 
       <AudioSettings />
       <Services />
+      <Readiness />
+      <Security />
       <About />
     </div>
   );
@@ -180,6 +187,134 @@ function About() {
         <dt>{t('settings.dbFile')}</dt><dd dir="ltr" className="mono">{info.dbFile}</dd>
       </dl>
       <button type="button" className="btn btn-ghost" onClick={() => bridge().app.openDataFolder()} data-testid="open-folder"><Icon name="folder" size={18} /> {t('settings.openFolder')}</button>
+    </section>
+  );
+}
+
+/** Profile: every field is saved as soon as it changes (no save button). */
+function Account() {
+  const { t, fmt, lang } = useApp();
+  const { session, setSession } = useAuth();
+  const [form, setForm] = useState(() => ({ name: session!.user.name, ...session!.profile }));
+  const [err, setErr] = useState('');
+  const [saved, setSaved] = useState(false);
+  const [placement, setPlacement] = useState<PlacementResult | null>(null);
+  useEffect(() => { call(bridge().placement.result()).then((r) => setPlacement(r.result)).catch(() => {}); }, []);
+
+  const save = async (patch: Partial<Profile> & { name?: string }) => {
+    setErr(''); setSaved(false);
+    try { setSession(await call(bridge().profile.update(patch))); setSaved(true); } catch (e) { setErr((e as ApiError).code); }
+  };
+  const date = new Date(`${session!.user.createdAt.replace(' ', 'T')}Z`).toLocaleDateString(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+
+  return (
+    <section className="card" data-testid="account">
+      <div className="row-between">
+        <h2 className="card-title">{t('account.title')}</h2>
+        {saved && <span className="tag tag-done" data-testid="account-saved">✓ {t('saved')}</span>}
+      </div>
+      <div className="account-head">
+        <span className="avatar-lg">{form.name.trim()[0]?.toUpperCase()}</span>
+        <div><strong>{session!.user.name}</strong><div className="muted small" dir="ltr">{session!.user.email}</div><div className="muted small">{t('account.memberSince', { d: date })}</div></div>
+      </div>
+      <div className="form-grid">
+        <label className="field"><span>{t('account.name')}</span>
+          <input value={form.name} maxLength={60} onChange={(e) => setForm({ ...form, name: e.target.value })} onBlur={() => form.name.trim() !== session!.user.name && save({ name: form.name })} data-testid="acc-name" /></label>
+        <label className="field"><span>{t('account.goal')}</span>
+          <select value={form.goal} onChange={(e) => { const goal = e.target.value as Profile['goal']; setForm({ ...form, goal }); save({ goal }); }} data-testid="acc-goal">
+            {GOALS.map((g) => <option key={g} value={g}>{t(`account.goals.${g}`)}</option>)}
+          </select></label>
+        <label className="field"><span>{t('account.dailyMinutes')}</span>
+          <select value={form.dailyMinutes} onChange={(e) => { const dailyMinutes = Number(e.target.value); setForm({ ...form, dailyMinutes }); save({ dailyMinutes }); }} data-testid="acc-minutes">
+            {[20, 30, 45, 60, 90, 120].map((m) => <option key={m} value={m}>{fmt(m)}</option>)}
+          </select></label>
+        <label className="field"><span>{t('account.selfLevel')}</span>
+          <select value={form.selfLevel} onChange={(e) => { const selfLevel = e.target.value as Profile['selfLevel']; setForm({ ...form, selfLevel }); save({ selfLevel }); }} data-testid="acc-self">
+            {SELF_LEVELS.map((g) => <option key={g} value={g}>{t(`account.selfLevels.${g}`)}</option>)}
+          </select></label>
+        <label className="field span-2"><span>{t('account.field')}</span>
+          <input value={form.field} maxLength={80} placeholder={t('account.fieldPlaceholder')} onChange={(e) => setForm({ ...form, field: e.target.value })} onBlur={() => form.field !== session!.profile.field && save({ field: form.field })} data-testid="acc-field" /></label>
+      </div>
+      {err && <div className="alert alert-error">{t(`errors.${err}`)}</div>}
+      <div className="sub-block" data-testid="acc-placement">
+        <strong>{t('account.placement')}: </strong>
+        {placement ? <span>{placement.levelInfo[lang]} ({placement.levelInfo.cefr}) — {fmt(placement.score)}/{fmt(placement.maxScore)} · </span> : <span className="muted">{t('account.none')} · </span>}
+        <Link to="/placement" className="link">{t('account.retake')}</Link>
+      </div>
+    </section>
+  );
+}
+
+function Security() {
+  const { t } = useApp();
+  const { logout } = useAuth();
+  const nav = useNavigate();
+  const [pw, setPw] = useState({ current: '', next: '' });
+  const [del, setDel] = useState('');
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const change = async (e: FormEvent) => {
+    e.preventDefault(); setMsg(null);
+    try { await call(bridge().auth.changePassword(pw.current, pw.next)); setPw({ current: '', next: '' }); setMsg({ ok: true, text: t('account.passwordChanged') }); } catch (err) { setMsg({ ok: false, text: t(`errors.${(err as ApiError).code}`) }); }
+  };
+  const remove = async (e: FormEvent) => {
+    e.preventDefault(); setMsg(null);
+    if (!window.confirm(t('account.deleteConfirm'))) return;
+    try { await call(bridge().auth.deleteAccount(del)); await logout().catch(() => {}); nav('/'); } catch (err) { setMsg({ ok: false, text: t(`errors.${(err as ApiError).code}`) }); }
+  };
+  return (
+    <section className="card" data-testid="security">
+      <h2 className="card-title">🔒 {t('account.security')}</h2>
+      <form className="row" onSubmit={change} data-testid="password-form">
+        <input type="password" dir="ltr" autoComplete="current-password" placeholder={t('account.currentPassword')} value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} required data-testid="pw-current" />
+        <input type="password" dir="ltr" autoComplete="new-password" placeholder={t('account.newPassword')} minLength={8} value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} required data-testid="pw-next" />
+        <button className="btn btn-ghost" data-testid="pw-save">{t('account.changePassword')}</button>
+      </form>
+      {msg && <div className={`alert ${msg.ok ? 'alert-ok' : 'alert-error'}`} data-testid="security-msg">{msg.text}</div>}
+      <form className="sub-block danger" onSubmit={remove}>
+        <strong>{t('account.deleteAccount')}</strong>
+        <p className="muted small">{t('account.deleteHint')}</p>
+        <div className="row">
+          <input type="password" dir="ltr" autoComplete="current-password" placeholder={t('auth.password')} value={del} onChange={(e) => setDel(e.target.value)} required data-testid="del-password" />
+          <button className="btn btn-danger" data-testid="delete-account">{t('account.deleteBtn')}</button>
+        </div>
+      </form>
+    </section>
+  );
+}
+
+/** Real checks of this computer (database, microphone, English voice, keys). */
+function Readiness() {
+  const { t, fmt } = useApp();
+  const [info, setInfo] = useState<AppInfo | null>(null);
+  const [keys, setKeys] = useState<SecretsStatus | null>(null);
+  const [mic, setMic] = useState<MicState>('unknown');
+  const [voices, setVoices] = useState<SpeechSynthesisVoice[] | null>(null);
+  useEffect(() => {
+    call(bridge().app.info()).then(setInfo).catch(() => {});
+    call(bridge().secrets.status()).then(setKeys).catch(() => {});
+    micPermission().then(setMic);
+    loadVoices().then(setVoices);
+  }, []);
+  const size = (b: number) => (b > 1024 * 1024 ? `${fmt(Math.round(b / 104857.6) / 10)} ${t('units.mb')}` : `${fmt(Math.max(1, Math.round(b / 1024)))} ${t('units.kb')}`);
+  const v = voices ? pickVoice(voices) : null;
+  const rows: { id: string; label: string; tone: 'ok' | 'warn' | 'bad'; text: string }[] = [
+    { id: 'db', label: t('home.db'), tone: info ? 'ok' : 'warn', text: info ? t('home.dbOk', { v: info.schemaVersion, s: size(info.dbSizeBytes) }) : '…' },
+    { id: 'mic', label: t('home.mic'), tone: mic === 'granted' ? 'ok' : mic === 'denied' ? 'bad' : 'warn', text: mic === 'granted' ? t('home.micGranted') : mic === 'denied' ? t('home.micDenied') : t('home.micPrompt') },
+    { id: 'voice', label: t('home.voice'), tone: voices == null ? 'warn' : voices.length ? 'ok' : 'bad', text: voices?.length ? t('home.voiceOk', { n: voices.length, name: v?.name ?? '' }) : t('home.voiceNone') },
+    { id: 'claude', label: t('home.claude'), tone: keys?.anthropicApiKey.set ? 'ok' : 'warn', text: keys?.anthropicApiKey.set ? t('home.keySet', { h: keys.anthropicApiKey.hint }) : t('home.keyMissing') },
+    { id: 'azure', label: t('home.azure'), tone: keys?.azureSpeechKey.set ? 'ok' : 'warn', text: keys?.azureSpeechKey.set ? t('home.keySet', { h: keys.azureSpeechKey.hint }) : t('home.keyOptional') },
+  ];
+  return (
+    <section className="card" data-testid="readiness">
+      <h2 className="card-title">{t('account.readiness')}</h2>
+      <ul className="checks">
+        {rows.map((r) => (
+          <li key={r.id} className={`check ${r.tone}`} data-testid={`check-${r.id}`}>
+            <span className="check-icon"><Icon name={r.tone === 'ok' ? 'check' : r.tone === 'bad' ? 'x' : 'alert'} size={16} /></span>
+            <div className="check-body"><strong>{r.label}</strong><span className="muted">{r.text}</span></div>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

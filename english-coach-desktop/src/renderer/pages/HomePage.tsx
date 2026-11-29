@@ -1,74 +1,119 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import type { AppInfo, SecretsStatus } from '../../shared/api';
+import type { HomeData, PlacementDraft } from '../../shared/api';
 import { bridge, call, type ApiError } from '../lib/api';
 import { useApp } from '../lib/settings';
-import { bestVoice, loadVoices, micPermission, type MicState } from '../lib/audio';
-import Icon from '../components/Icon';
-import { BUILT_PHASE } from '../components/Shell';
+import Icon, { type IconName } from '../components/Icon';
+import ProgressRing from '../components/ProgressRing';
 
-type Tone = 'ok' | 'warn' | 'bad';
+const PLAN_ICON: Record<string, IconName> = { listening: 'speaker', vocabulary: 'words', video: 'film', conversation: 'mic', review: 'refresh', quiz: 'test' };
 
-/** Phase 0 home: real readiness checks of this computer + the build roadmap. */
+/** Home: greeting, level, stage, stats, today's plan and the learning path — all from the local database. */
 export default function HomePage() {
-  const { t, s, fmt } = useApp();
-  const [info, setInfo] = useState<AppInfo | null>(null);
-  const [keys, setKeys] = useState<SecretsStatus | null>(null);
-  const [mic, setMic] = useState<MicState>('unknown');
-  const [voices, setVoices] = useState<SpeechSynthesisVoice[] | null>(null);
+  const { t, fmt, lang } = useApp();
+  const [data, setData] = useState<HomeData | null>(null);
+  const [draft, setDraft] = useState<PlacementDraft | null>(null);
   const [error, setError] = useState('');
+  const pick = (o: { ar: string; en: string }) => o[lang];
 
   useEffect(() => {
-    call(bridge().app.info()).then(setInfo).catch((e: ApiError) => setError(e.code));
-    call(bridge().secrets.status()).then(setKeys).catch((e: ApiError) => setError(e.code));
-    micPermission().then(setMic);
-    loadVoices().then(setVoices);
+    call(bridge().home.get()).then(setData).catch((e: ApiError) => setError(e.code));
+    call(bridge().placement.draft()).then(setDraft).catch(() => {});
   }, []);
+  if (error) return <div className="page"><div className="alert alert-error">{t(`errors.${error}`)}</div></div>;
+  if (!data) return <div className="boot"><div className="spinner" /></div>;
 
-  const size = (b: number) => (b > 1024 * 1024 ? `${fmt(Math.round(b / 104857.6) / 10)} ${t('units.mb')}` : `${fmt(Math.max(1, Math.round(b / 1024)))} ${t('units.kb')}`);
-  const v = voices ? bestVoice(voices) : null;
-  const rows: { id: string; label: string; tone: Tone; text: string; fix?: boolean }[] = [
-    { id: 'db', label: t('home.db'), tone: info ? 'ok' : 'bad', text: info ? t('home.dbOk', { v: info.schemaVersion, s: size(info.dbSizeBytes) }) : error },
-    { id: 'mic', label: t('home.mic'), tone: mic === 'granted' ? 'ok' : mic === 'denied' ? 'bad' : 'warn', text: mic === 'granted' ? t('home.micGranted') : mic === 'denied' ? t('home.micDenied') : t('home.micPrompt'), fix: mic !== 'granted' },
-    { id: 'voice', label: t('home.voice'), tone: voices == null ? 'warn' : voices.length ? 'ok' : 'bad', text: voices?.length ? t('home.voiceOk', { n: voices.length, name: v?.name ?? '' }) : t('home.voiceNone') },
-    { id: 'claude', label: t('home.claude'), tone: keys?.anthropicApiKey.set ? 'ok' : 'warn', text: keys?.anthropicApiKey.set ? t('home.keySet', { h: keys.anthropicApiKey.hint }) : t('home.keyMissing'), fix: !keys?.anthropicApiKey.set },
-    { id: 'azure', label: t('home.azure'), tone: keys?.azureSpeechKey.set ? 'ok' : 'warn', text: keys?.azureSpeechKey.set ? t('home.keySet', { h: keys.azureSpeechKey.hint }) : t('home.keyOptional') },
-  ];
+  const first = data.user.name.split(' ')[0];
+  if (!data.path) {
+    return (
+      <div className="page">
+        <header className="page-head"><h1>{t('dash.hello', { name: first })}</h1></header>
+        <section className="card cta" data-testid="no-placement">
+          <span className="cta-icon"><Icon name="test" size={34} /></span>
+          <h2>{t('dash.noPlacementTitle')}</h2>
+          <p className="muted">{t('dash.noPlacementText')}</p>
+          <Link to="/placement" className="btn btn-primary btn-lg" data-testid="go-placement">
+            {draft ? t('dash.continuePlacement', { n: draft.idx + 1, t: draft.total ?? 0 }) : t('dash.startPlacement')}
+          </Link>
+        </section>
+      </div>
+    );
+  }
 
+  const { path, plan, stats } = data;
+  const stage = path.stages[path.currentStageIndex];
   return (
     <div className="page">
       <header className="page-head">
-        <h1>{t('home.title')}</h1>
-        <p className="muted">{t('home.subtitle')}</p>
+        <h1>{t('dash.hello', { name: first })}</h1>
+        <p className="muted">{t('dash.subtitle')}</p>
       </header>
-      <div className="grid-2">
-        <section className="card" data-testid="readiness">
-          <h2 className="card-title">{t('home.checks')}</h2>
-          <ul className="checks">
-            {rows.map((r) => (
-              <li key={r.id} className={`check ${r.tone}`} data-testid={`check-${r.id}`}>
-                <span className="check-icon"><Icon name={r.tone === 'ok' ? 'check' : r.tone === 'bad' ? 'x' : 'alert'} size={16} /></span>
-                <div className="check-body"><strong>{r.label}</strong><span className="muted">{r.text}</span></div>
-                {r.fix && <Link to="/settings" className="btn btn-ghost btn-sm">{t('home.fix')}</Link>}
-              </li>
-            ))}
-          </ul>
+
+      <div className="dash-grid">
+        <section className="card hero" data-testid="hero">
+          <div className="hero-main">
+            <span className="tag tag-next">{t('dash.stage')} · {stage.cefr}</span>
+            <h2 data-testid="current-stage">{pick(stage.title)}</h2>
+            <p className="muted">{pick(stage.description)}</p>
+            <div className="bar"><span style={{ inlineSize: `${(path.stageProgress.done / path.stageProgress.total) * 100}%` }} /></div>
+            <small className="muted">{t('dash.lessonOf', { n: path.stageProgress.done + 1, t: path.stageProgress.total })}</small>
+          </div>
+          <ProgressRing value={path.progressPercent} label={t('dash.progress')} text={`${fmt(path.progressPercent)}%`} />
         </section>
-        <section className="card" data-testid="roadmap">
-          <h2 className="card-title">{t('home.roadmap')}</h2>
-          <ol className="roadmap">
-            {s.home.phases.map(([n, title, desc]) => {
-              const st = Number(n) <= BUILT_PHASE ? 'done' : Number(n) === BUILT_PHASE + 1 ? 'next' : 'later';
-              return (
-                <li key={n} className={`road ${st}`}>
-                  <span className="road-dot">{st === 'done' ? <Icon name="check" size={14} /> : n}</span>
-                  <div><strong>{title}</strong>{st !== 'later' && <span className={`tag tag-${st}`}>{t(`home.${st}`)}</span>}<div className="muted small">{desc}</div></div>
-                </li>
-              );
-            })}
-          </ol>
+
+        <section className="stats" data-testid="stats">
+          <Stat icon="star" tone="violet" label={t('dash.level')} value={pick(path.levelInfo)} sub={path.levelInfo.cefr} testid="stat-level" />
+          <Stat icon="words" tone="cyan" label={t('dash.words')} value={fmt(stats.wordsLearned)} testid="stat-words" />
+          <Stat icon="flame" tone="orange" label={t('dash.streak')} value={fmt(stats.streak)} sub={`${t('dash.totalDays')}: ${fmt(stats.totalDays)}`} testid="stat-streak" />
         </section>
       </div>
+
+      {plan && (
+        <section className="card" data-testid="plan">
+          <div className="row-between">
+            <h2 className="card-title">{t('dash.todayPlan')}</h2>
+            <span className="muted small">{t('dash.planTotal', { m: plan.totalMinutes })} · <Link to="/settings" className="link">{t('dash.planEdit')}</Link></span>
+          </div>
+          <ol className="plan">
+            {plan.items.map((it) => (
+              <li key={it.key} className={`plan-item ${it.available ? '' : 'locked'}`} data-testid={`plan-${it.key}`}>
+                <span className="plan-icon"><Icon name={PLAN_ICON[it.key]} size={18} /></span>
+                <strong>{t(`dash.planItems.${it.key}`)}</strong>
+                <span className="plan-min" dir="ltr">{fmt(it.minutes)} {t('dash.min')}</span>
+                {!it.available && <span className="phase-tag"><Icon name="lock" size={12} /> {t('dash.soon', { n: it.phase })}</span>}
+              </li>
+            ))}
+          </ol>
+          <p className="hint">{t('dash.planNote')}</p>
+        </section>
+      )}
+
+      <section className="card" data-testid="roadmap">
+        <div className="row-between">
+          <h2 className="card-title">{t('dash.roadmap')}</h2>
+          <Link to="/placement" className="btn btn-ghost btn-sm" data-testid="retake">{t('dash.retake')}</Link>
+        </div>
+        <ol className="roadmap path">
+          {path.stages.map((s, i) => (
+            <li key={s.id} className={`road ${s.status === 'current' ? 'next' : s.status === 'done' || s.status === 'skipped' ? 'done' : 'later'}`} data-testid={`stage-${s.status}`}>
+              <span className="road-dot">{s.status === 'done' || s.status === 'skipped' ? <Icon name="check" size={14} /> : fmt(i + 1)}</span>
+              <div>
+                <strong>{pick(s.title)}</strong> <span className="tag">{s.cefr}</span>
+                <div className="muted small">{t(`dash.status.${s.status}`)} · {s.skills[lang].join(' • ')}</div>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+    </div>
+  );
+}
+
+function Stat({ icon, tone, label, value, sub, testid }: { icon: IconName; tone: string; label: string; value: string; sub?: string; testid: string }) {
+  return (
+    <div className={`card stat tone-${tone}`} data-testid={testid}>
+      <span className="stat-icon"><Icon name={icon} /></span>
+      <div><div className="stat-label">{label}</div><div className="stat-value">{value}</div>{sub && <div className="muted small">{sub}</div>}</div>
     </div>
   );
 }

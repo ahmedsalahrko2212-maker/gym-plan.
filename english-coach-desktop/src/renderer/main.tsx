@@ -9,6 +9,9 @@ import '@fontsource/inter/600.css';
 import '@fontsource/inter/700.css';
 import './styles.css';
 import { SettingsProvider } from './lib/settings';
+import { AuthProvider, useAuth } from './lib/auth';
+import LoginPage from './pages/LoginPage';
+import PlacementPage from './pages/PlacementPage';
 import Shell from './components/Shell';
 import HomePage from './pages/HomePage';
 import SettingsPage from './pages/SettingsPage';
@@ -17,19 +20,32 @@ function NoBridge() {
   return <div className="boot"><p>This interface only runs inside the English Coach desktop program.<br />هذه الواجهة تعمل داخل برنامج سطح المكتب فقط.</p></div>;
 }
 
+/** Logged out → sign-in screen; logged in → the program. */
+function Gate() {
+  const { session, loading } = useAuth();
+  if (loading) return <div className="boot"><div className="spinner" /></div>;
+  if (!session) return <LoginPage />;
+  return (
+    <Shell>
+      <Routes>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/placement" element={<PlacementPage />} />
+        <Route path="/settings" element={<SettingsPage />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </Shell>
+  );
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     {window.coach ? (
       <SettingsProvider>
-        <HashRouter>
-          <Shell>
-            <Routes>
-              <Route path="/" element={<HomePage />} />
-              <Route path="/settings" element={<SettingsPage />} />
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
-          </Shell>
-        </HashRouter>
+        <AuthProvider>
+          <HashRouter>
+            <Gate />
+          </HashRouter>
+        </AuthProvider>
       </SettingsProvider>
     ) : <NoBridge />}
   </StrictMode>,

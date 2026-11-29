@@ -39,9 +39,61 @@ export interface AppInfo {
   isPackaged: boolean;
 }
 
+// ---------------- phase 1: accounts, profile, placement, home ----------------
+export type Bi = { ar: string; en: string };
+export const GOALS = ['fluent_speaking', 'work', 'travel', 'study', 'exams'] as const;
+export const SELF_LEVELS = ['absolute_beginner', 'beginner', 'intermediate', 'advanced'] as const;
+export type Goal = (typeof GOALS)[number];
+export type SelfLevel = (typeof SELF_LEVELS)[number];
+
+export interface User { id: number; email: string; name: string; createdAt: string }
+export interface Profile { goal: Goal; dailyMinutes: number; field: string; selfLevel: SelfLevel }
+export interface Session { user: User; profile: Profile; hasPlacement: boolean }
+export interface LevelInfo { cefr: string; ar: string; en: string }
+
+export interface PlacementQuestionDto { id: string; section: string; tier: number; type: 'choice' | 'listen'; prompt: Bi; text?: string; audio?: string; options: string[] }
+export interface PlacementBank { sections: { id: string; title: Bi }[]; questions: PlacementQuestionDto[] }
+export interface PlacementDraft { answers: Record<string, number>; idx: number; total?: number }
+export interface PlacementResult {
+  level: string; levelInfo: LevelInfo; score: number; maxScore: number;
+  sections: Record<string, { correct: number; total: number }>; createdAt: string;
+}
+export interface StageDto { id: string; cefr: string; title: Bi; description: Bi; skills: { ar: string[]; en: string[] }; lessons: number; status: 'skipped' | 'done' | 'current' | 'locked' }
+export interface LearningPath {
+  level: string; levelInfo: LevelInfo; currentStageIndex: number; progressPercent: number;
+  stageProgress: { done: number; total: number }; stages: StageDto[];
+}
+/** One block of the daily study plan. `phase` = the build phase that makes it usable (later phases). */
+export interface PlanItem { key: 'listening' | 'vocabulary' | 'video' | 'conversation' | 'review' | 'quiz'; minutes: number; phase: number; available: boolean }
+export interface HomeData {
+  user: User; profile: Profile; placement: PlacementResult | null; path: LearningPath | null;
+  stats: { wordsLearned: number; streak: number; totalDays: number; studiedToday: boolean };
+  plan: { totalMinutes: number; items: PlanItem[] } | null;
+  today: string;
+}
+
 export type Result<T> = { ok: true; data: T } | { ok: false; error: string };
 
 export interface CoachApi {
+  auth: {
+    current(): Promise<Result<Session | null>>;
+    register(input: { name: string; email: string; password: string; remember: boolean }): Promise<Result<Session>>;
+    login(input: { email: string; password: string; remember: boolean }): Promise<Result<Session>>;
+    logout(): Promise<Result<true>>;
+    changePassword(current: string, next: string): Promise<Result<true>>;
+    deleteAccount(password: string): Promise<Result<true>>;
+  };
+  profile: {
+    update(patch: Partial<Profile> & { name?: string }): Promise<Result<Session>>;
+  };
+  placement: {
+    bank(): Promise<Result<PlacementBank>>;
+    draft(): Promise<Result<PlacementDraft | null>>;
+    saveDraft(d: PlacementDraft): Promise<Result<true>>;
+    submit(answers: Record<string, number | null>): Promise<Result<{ result: PlacementResult; path: LearningPath }>>;
+    result(): Promise<Result<{ result: PlacementResult | null; path: LearningPath | null }>>;
+  };
+  home: { get(): Promise<Result<HomeData>> };
   app: {
     info(): Promise<Result<AppInfo>>;
     openDataFolder(): Promise<Result<true>>;
@@ -70,6 +122,12 @@ export const CH = {
   secretsSet: 'secrets:set',
   secretsClear: 'secrets:clear',
   secretsRegion: 'secrets:region',
+  authCurrent: 'auth:current', authRegister: 'auth:register', authLogin: 'auth:login', authLogout: 'auth:logout',
+  authPassword: 'auth:password', authDelete: 'auth:delete',
+  profileUpdate: 'profile:update',
+  placementBank: 'placement:bank', placementDraft: 'placement:draft', placementSaveDraft: 'placement:saveDraft',
+  placementSubmit: 'placement:submit', placementResult: 'placement:result',
+  homeGet: 'home:get',
 } as const;
 
 export const AZURE_REGIONS = ['eastus', 'westeurope', 'uaenorth', 'qatarcentral', 'northeurope', 'westus2', 'southeastasia'] as const;
