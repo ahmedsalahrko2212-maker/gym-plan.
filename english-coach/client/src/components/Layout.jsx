@@ -1,0 +1,49 @@
+import { NavLink, useNavigate } from 'react-router-dom';
+import { useAuth } from '../AuthContext.jsx';
+import { useI18n } from '../i18n/I18nContext.jsx';
+import LangToggle from './LangToggle.jsx';
+import Icon from './Icon.jsx';
+
+export default function Layout({ children }) {
+  const { t } = useI18n();
+  const { user, logout } = useAuth();
+  const nav = useNavigate();
+  const items = [
+    { to: '/dashboard', icon: 'home', label: t('nav.dashboard') },
+    { to: '/lesson', icon: 'book', label: t('nav.lesson') },
+    { to: '/placement', icon: 'test', label: t('nav.placement') },
+    { to: '/profile', icon: 'user', label: t('nav.profile') },
+  ];
+  const doLogout = async () => { await logout(); nav('/login'); };
+
+  return (
+    <div className="shell">
+      <header className="topbar">
+        <div className="topbar-inner">
+          <NavLink to="/dashboard" className="brand">
+            <span className="brand-mark">En</span>
+            <span className="brand-name">{t('appName')}</span>
+          </NavLink>
+          <nav className="topnav" aria-label="main">
+            {items.map((i) => (
+              <NavLink key={i.to} to={i.to} className="topnav-link"><Icon name={i.icon} size={18} />{i.label}</NavLink>
+            ))}
+          </nav>
+          <div className="topbar-actions">
+            <LangToggle />
+            <span className="avatar" title={user?.name}>{user?.name?.[0]?.toUpperCase()}</span>
+            <button type="button" className="btn btn-ghost icon-only" onClick={doLogout} title={t('nav.logout')} aria-label={t('nav.logout')} data-testid="logout">
+              <Icon name="logout" />
+            </button>
+          </div>
+        </div>
+      </header>
+      <main className="content">{children}</main>
+      <nav className="bottomnav" aria-label="mobile">
+        {items.map((i) => (
+          <NavLink key={i.to} to={i.to} className="bottomnav-link"><Icon name={i.icon} size={22} /><span>{i.label}</span></NavLink>
+        ))}
+      </nav>
+    </div>
+  );
+}
