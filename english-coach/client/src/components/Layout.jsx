@@ -11,6 +11,7 @@ export default function Layout({ children }) {
   const items = [
     { to: '/dashboard', icon: 'home', label: t('nav.dashboard') },
     { to: '/lesson', icon: 'book', label: t('nav.lesson') },
+    { to: '/words', icon: 'words', label: t('words.nav') },
     { to: '/placement', icon: 'test', label: t('nav.placement') },
     { to: '/profile', icon: 'user', label: t('nav.profile') },
   ];

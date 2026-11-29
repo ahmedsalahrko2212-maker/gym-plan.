@@ -13,7 +13,7 @@ import { ACTIVITIES, COURSE_DAYS, getDay, publicDay, reviewItems } from './data/
 
 const ACTIVITY_KEYS = ACTIVITIES.map((a) => a.key);
 
-export function registerDaily(app, { db, auth, HttpError, tx, localDate, recordLesson, hasPath, clock = Date.now, timeScale = 1, graceMs = 30_000 }) {
+export function registerDaily(app, { db, auth, HttpError, tx, localDate, recordLesson, hasPath, onReviewAnswers = () => {}, clock = Date.now, timeScale = 1, graceMs = 30_000 }) {
   const requiredMs = (a) => Math.max(1000, Math.round(a.minutes * 60_000 * timeScale));
   const totalMs = ACTIVITIES.reduce((n, a) => n + requiredMs(a), 0);
 
@@ -137,7 +137,7 @@ export function registerDaily(app, { db, auth, HttpError, tx, localDate, recordL
     && arr.every((v, i) => Number.isInteger(v) && v >= 0 && v < lens[i]);
   const scoreOf = (answers, keyed) => answers.reduce((n, v, i) => n + (v === keyed[i].answer ? 1 : 0), 0);
 
-  function validateTask(dayNo, key, result) {
+  function validateTask(dayNo, key, result, userId, today) {
     const d = getDay(dayNo);
     const r = result && typeof result === 'object' ? result : {};
     switch (key) {
@@ -164,6 +164,7 @@ export function registerDaily(app, { db, auth, HttpError, tx, localDate, recordL
       case 'review': {
         const items = reviewItems(dayNo);
         if (!isIdxList(r.answers, items.map((x) => x.options.length))) throw new HttpError(400, 'task_incomplete');
+        onReviewAnswers(userId, items.map((x, i) => [x.en, r.answers[i] === x.answer]), today);
         return { score: scoreOf(r.answers, items), total: items.length };
       }
       case 'quiz': {
@@ -257,7 +258,7 @@ export function registerDaily(app, { db, auth, HttpError, tx, localDate, recordL
     if (!rows[key] || (rows[key].elapsed_ms === 0 && rows[key].running_since == null)) throw new HttpError(409, 'activity_not_started');
     assertReachable(rows, key);
     if (rows[key].task_done) throw new HttpError(409, 'task_already_done');
-    const result = validateTask(dayNo, key, req.body?.result);
+    const result = validateTask(dayNo, key, req.body?.result, userId, today);
     q.saveTask.run(JSON.stringify(result), userId, dayNo, key);
     res.json({ result, state: stateDto(userId, dayNo, today) });
   });

@@ -61,6 +61,8 @@ export default function DashboardPage() {
         </div>
       </section>
 
+      {data.words && <WordsStrip w={data.words} />}
+
       <section className="stats-grid">
         <Stat testid="stat-level" icon="star" tone="violet" label={t('dash.level')} value={pick(path.levelInfo)} sub={path.levelInfo.cefr} />
         <Stat testid="stat-words" icon="book" tone="cyan" label={t('dash.words')} value={fmt(data.wordsLearned)} />
@@ -133,5 +135,35 @@ function TodayBox({ daily }) {
         </Link>
       )}
     </div>
+  );
+}
+
+function WordsStrip({ w }) {
+  const { t, fmt } = useI18n();
+  const ts = w.todaySet;
+  return (
+    <section className="card words-strip" data-testid="words-strip">
+      <div className="ws-item">
+        <span className="stat-icon tone-bg-cyan"><Icon name="words" /></span>
+        <div className="flex1 min0">
+          <strong>{t('words.today.title')}</strong>
+          <div className="muted small">
+            {ts.status === 'new' && t('words.today.newText', { n: ts.count })}
+            {ts.status === 'learning' && t('words.today.learningText', { n: ts.count })}
+            {ts.status === 'done' && t('words.today.doneText')}
+            {ts.status === 'bank_finished' && t('words.today.finishedText')}
+          </div>
+        </div>
+        {['new', 'learning'].includes(ts.status) && <Link to="/words/learn" className="btn btn-primary" data-testid="dash-learn-words">{t('words.today.start')}</Link>}
+      </div>
+      <div className="ws-item">
+        <span className="stat-icon tone-bg-violet"><Icon name="refresh" /></span>
+        <div className="flex1 min0">
+          <strong>{t('words.review.title')}</strong>
+          <div className="muted small" data-testid="dash-due">{w.dueToday ? t('words.review.text', { n: fmt(w.dueToday) }) : t('words.review.none')}</div>
+        </div>
+        <Link to="/words/review" className={`btn ${w.dueToday ? 'btn-primary' : 'btn-ghost'}`} data-testid="dash-review">{t('words.review.start')}</Link>
+      </div>
+    </section>
   );
 }

@@ -1,0 +1,78 @@
+export const WORDS_STR = {
+  ar: {
+    nav: 'الكلمات',
+    title: 'كلماتي', subtitle: 'تعلّم كلمات جديدة كل يوم، وراجعها في الوقت المناسب حتى لا تنساها.',
+    stats: { learned: 'كلمات تعلمتها', due: 'للمراجعة اليوم', forgotten: 'نسيتها', mastered: 'أتقنتها', favorites: 'المفضلة', ofTotal: 'من {t}' },
+    today: {
+      title: 'كلمات اليوم', newText: '{n} كلمات جديدة جاهزة لك اليوم.', learningText: 'أكمل مجموعة اليوم ({n} كلمات).',
+      doneText: 'أنهيت كلمات اليوم 🎉 تعال غداً لمجموعة جديدة.', finishedText: 'تعلمت كل كلمات البنك الحالي! 🎉',
+      start: 'ابدأ تعلم الكلمات', continue: 'أكمل المجموعة', results: 'نتيجة المجموعة', setNo: 'المجموعة {n}',
+      perDay: 'عدد الكلمات يومياً',
+    },
+    review: {
+      title: 'المراجعة الذكية', text: '{n} كلمة حان وقت مراجعتها.', none: 'لا توجد كلمات للمراجعة الآن 👌', start: 'ابدأ المراجعة',
+      sessionTitle: 'مراجعة الكلمات', progress: '{n} / {t}', next: 'التالي', correct: 'إجابة صحيحة ✓', wrong: 'إجابة خاطئة — ستظهر لك مرة أخرى',
+      nextReview: 'المراجعة القادمة: {d}', doneTitle: 'أنهيت المراجعة! 🎉', doneText: 'راجعت {n} كلمة. الإجابات الصحيحة: {c} من {a}.',
+      weak: 'كلمات تحتاج تقوية', back: 'رجوع للكلمات', emptyTitle: 'لا توجد مراجعات الآن', emptyText: 'كل كلماتك في موعدها. تعال غداً أو تعلم كلمات جديدة.',
+    },
+    srsInfo: 'كيف تعمل المراجعة المتباعدة؟ كل إجابة صحيحة تبعد موعد المراجعة القادمة (يوم ← ٣ أيام ← أسبوع…)، وكل خطأ يعيد الكلمة للمراجعة اليوم ثم غداً، فتظهر الكلمات الصعبة أكثر.',
+    topics: 'المواضيع', notebook: 'دفتر الكلمات', openNotebook: 'افتح دفتر الكلمات',
+    learn: {
+      cardOf: 'الكلمة {n} من {t}', prev: 'السابق', next: 'التالي', startQuiz: 'ابدأ اختبار المجموعة', viewAll: 'شاهد كل الكلمات أولاً',
+      quizTitle: 'اختبار المجموعة', questionOf: 'السؤال {n} من {t}', submit: 'إنهاء الاختبار', resultTitle: 'نتيجة الاختبار',
+      score: '{s} من {t} إجابة صحيحة', added: 'أُضيفت الكلمات إلى دفترك ✓', missedNote: 'الكلمات التي أخطأت فيها ستظهر لك في مراجعة اليوم.',
+      goReview: 'راجع الآن', goNotebook: 'دفتر الكلمات', back: 'كلماتي',
+    },
+    card: {
+      pronunciation: 'النطق', say: 'بالعربي:', listen: 'استمع', slow: 'ببطء', meaning: 'المعنى', example: 'مثال', situation: 'متى تستخدمها؟',
+      favorite: 'أضف للمفضلة', unfavorite: 'إزالة من المفضلة',
+    },
+    q: { meaning: 'ما معنى هذه الكلمة؟', listen: 'استمع واختر الكلمة التي سمعتها', reverse: 'اختر الكلمة الإنجليزية المناسبة', gap: 'أكمل الجملة بالكلمة المناسبة', play: 'استمع' },
+    nb: {
+      search: 'ابحث بالإنجليزية أو العربية…', allTopics: 'كل المواضيع', empty: 'لا توجد كلمات هنا بعد.', upcoming: 'كلمات لم تتعلمها بعد (ستأتي في مجموعات قادمة)',
+      tabs: { all: 'الكل', learning: 'أتعلمها', due: 'للمراجعة', forgotten: 'نسيتها', mastered: 'أتقنتها', favorites: 'المفضلة' },
+      status: { learning: 'أتعلمها', due: 'للمراجعة اليوم', forgotten: 'نسيتها', mastered: 'أتقنتها' },
+      nextReview: 'المراجعة', today: 'اليوم', tomorrow: 'غداً', inDays: 'بعد {n} يوم',
+      stats: 'إحصائيات الكلمة', correct: 'صحيح', wrong: 'خطأ', interval: 'الفاصل', days: 'يوم', added: 'أُضيفت', history: 'آخر المحاولات', close: 'إغلاق',
+      notLearned: 'لم تتعلم هذه الكلمة بعد',
+    },
+  },
+  en: {
+    nav: 'Words',
+    title: 'My words', subtitle: 'Learn new words every day and review them at the right time so you never forget them.',
+    stats: { learned: 'Words learned', due: 'Due today', forgotten: 'Forgotten', mastered: 'Mastered', favorites: 'Favorites', ofTotal: 'of {t}' },
+    today: {
+      title: "Today's words", newText: '{n} new words are ready for you today.', learningText: "Finish today's set ({n} words).",
+      doneText: "Today's words are done 🎉 Come back tomorrow for a new set.", finishedText: 'You learned every word in the bank! 🎉',
+      start: 'Start learning', continue: 'Continue set', results: 'Set results', setNo: 'Set {n}',
+      perDay: 'Words per day',
+    },
+    review: {
+      title: 'Smart review', text: '{n} words are due for review.', none: 'Nothing to review right now 👌', start: 'Start review',
+      sessionTitle: 'Word review', progress: '{n} / {t}', next: 'Next', correct: 'Correct ✓', wrong: 'Wrong — you will see it again',
+      nextReview: 'Next review: {d}', doneTitle: 'Review complete! 🎉', doneText: 'You reviewed {n} words. Correct answers: {c} of {a}.',
+      weak: 'Words to strengthen', back: 'Back to words', emptyTitle: 'Nothing to review', emptyText: 'All your words are on schedule. Come back tomorrow or learn new words.',
+    },
+    srsInfo: 'How does spaced repetition work? Each correct answer pushes the next review further (1 day → 3 days → a week…). Each mistake brings the word back today and tomorrow, so hard words appear more often.',
+    topics: 'Topics', notebook: 'Word notebook', openNotebook: 'Open notebook',
+    learn: {
+      cardOf: 'Word {n} of {t}', prev: 'Previous', next: 'Next', startQuiz: 'Start the set quiz', viewAll: 'See every word first',
+      quizTitle: 'Set quiz', questionOf: 'Question {n} of {t}', submit: 'Finish quiz', resultTitle: 'Quiz result',
+      score: '{s} of {t} correct', added: 'Words added to your notebook ✓', missedNote: 'Words you missed will show up in today’s review.',
+      goReview: 'Review now', goNotebook: 'Notebook', back: 'My words',
+    },
+    card: {
+      pronunciation: 'Pronunciation', say: 'Sounds like:', listen: 'Listen', slow: 'Slow', meaning: 'Meaning', example: 'Example', situation: 'When to use it',
+      favorite: 'Add to favorites', unfavorite: 'Remove from favorites',
+    },
+    q: { meaning: 'What does this word mean?', listen: 'Listen and choose the word you heard', reverse: 'Choose the matching English word', gap: 'Complete the sentence', play: 'Listen' },
+    nb: {
+      search: 'Search in English or Arabic…', allTopics: 'All topics', empty: 'No words here yet.', upcoming: 'Words you haven’t learned yet (coming in future sets)',
+      tabs: { all: 'All', learning: 'Learning', due: 'Due', forgotten: 'Forgotten', mastered: 'Mastered', favorites: 'Favorites' },
+      status: { learning: 'Learning', due: 'Due today', forgotten: 'Forgotten', mastered: 'Mastered' },
+      nextReview: 'Review', today: 'Today', tomorrow: 'Tomorrow', inDays: 'in {n} days',
+      stats: 'Word stats', correct: 'Correct', wrong: 'Wrong', interval: 'Interval', days: 'days', added: 'Added', history: 'Recent attempts', close: 'Close',
+      notLearned: "You haven't learned this word yet",
+    },
+  },
+};

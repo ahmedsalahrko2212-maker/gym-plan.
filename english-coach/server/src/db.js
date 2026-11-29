@@ -89,6 +89,48 @@ CREATE TABLE IF NOT EXISTS daily_activities (
   PRIMARY KEY (user_id, day_no, activity_key)
 );
 
+-- Phase 3: vocabulary notebook with spaced repetition
+CREATE TABLE IF NOT EXISTS user_words (
+  user_id       INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  word_id       TEXT NOT NULL,
+  source        TEXT NOT NULL DEFAULT 'set',   -- set | lesson
+  added_date    TEXT NOT NULL,
+  reps          INTEGER NOT NULL DEFAULT 0,
+  interval_days INTEGER NOT NULL DEFAULT 0,
+  ease          REAL NOT NULL DEFAULT 2.5,
+  lapses        INTEGER NOT NULL DEFAULT 0,
+  correct_count INTEGER NOT NULL DEFAULT 0,
+  wrong_count   INTEGER NOT NULL DEFAULT 0,
+  last_result   INTEGER,                       -- 1 correct, 0 wrong
+  last_reviewed TEXT,
+  due_date      TEXT NOT NULL,
+  favorite      INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (user_id, word_id)
+);
+CREATE INDEX IF NOT EXISTS idx_user_words_due ON user_words (user_id, due_date);
+
+CREATE TABLE IF NOT EXISTS word_sets (
+  id             INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id        INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  set_no         INTEGER NOT NULL,
+  created_date   TEXT NOT NULL,
+  word_ids       TEXT NOT NULL,
+  status         TEXT NOT NULL DEFAULT 'learning',  -- learning | completed
+  completed_date TEXT,
+  quiz_result    TEXT,
+  UNIQUE (user_id, set_no)
+);
+
+CREATE TABLE IF NOT EXISTS review_log (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  word_id    TEXT NOT NULL,
+  study_date TEXT NOT NULL,
+  correct    INTEGER NOT NULL,
+  kind       TEXT NOT NULL,          -- set_quiz | review | lesson_review
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 CREATE TABLE IF NOT EXISTS learned_words (
   user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   word       TEXT NOT NULL,
@@ -101,7 +143,14 @@ export function openDb(file = process.env.DB_PATH || path.join(VAR_DIR, 'app.db'
   if (file !== ':memory:') fs.mkdirSync(path.dirname(file), { recursive: true });
   const db = new DatabaseSync(file);
   db.exec(SCHEMA);
+  migrate(db);
   return db;
+}
+
+/** Add columns introduced after a database was first created. */
+function migrate(db) {
+  const cols = db.prepare('PRAGMA table_info(profiles)').all().map((c) => c.name);
+  if (!cols.includes('words_per_day')) db.exec('ALTER TABLE profiles ADD COLUMN words_per_day INTEGER NOT NULL DEFAULT 6');
 }
 
 /** Run fn inside a transaction. */

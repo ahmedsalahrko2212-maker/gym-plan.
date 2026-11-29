@@ -8,6 +8,10 @@ import ProfilePage from './pages/ProfilePage.jsx';
 import PlacementPage from './pages/PlacementPage.jsx';
 import CoursePage from './pages/CoursePage.jsx';
 import DailyLessonPage from './pages/DailyLessonPage.jsx';
+import WordsHomePage from './pages/WordsHomePage.jsx';
+import LearnSetPage from './pages/LearnSetPage.jsx';
+import ReviewPage from './pages/ReviewPage.jsx';
+import NotebookPage from './pages/NotebookPage.jsx';
 
 function Protected({ children }) {
   const { user, loading } = useAuth();
@@ -28,6 +32,10 @@ export default function App() {
       <Route path="/profile" element={<Protected><ProfilePage /></Protected>} />
       <Route path="/lesson" element={<Protected><CoursePage /></Protected>} />
       <Route path="/lesson/:day" element={<Protected><DailyLessonPage /></Protected>} />
+      <Route path="/words" element={<Protected><WordsHomePage /></Protected>} />
+      <Route path="/words/learn" element={<Protected><LearnSetPage /></Protected>} />
+      <Route path="/words/review" element={<Protected><ReviewPage /></Protected>} />
+      <Route path="/words/notebook" element={<Protected><NotebookPage /></Protected>} />
       <Route path="*" element={<Navigate to="/dashboard" replace />} />
     </Routes>
   );

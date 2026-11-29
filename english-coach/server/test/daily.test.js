@@ -193,6 +193,15 @@ test('daily lesson: timers, order, persistence, completion rules, one lesson per
   dash = (await api('GET', `/api/dashboard?today=${tomorrow}`)).body;
   assert.equal(dash.streak, 2);
   assert.equal(dash.wordsLearned, getDay(1).vocabulary.length + getDay(2).vocabulary.length);
+
+  // Phase 3 link: lesson words are in the notebook, and the lesson's review activity fed spaced repetition
+  const nb = (await api('GET', `/api/words/notebook?today=${tomorrow}`)).body;
+  assert.equal(nb.counts.all, 16);
+  const kinds = new Set();
+  for (const w of nb.words.filter((x) => getDay(1).vocabulary.some((v) => v.en === x.en))) {
+    for (const h of (await api('GET', `/api/words/word/${w.id}?today=${tomorrow}`)).body.history) kinds.add(h.kind);
+  }
+  assert.ok(kinds.has('lesson_review'), 'review activity answers recorded in SRS');
 });
 
 test('each user has separate progress', async () => {

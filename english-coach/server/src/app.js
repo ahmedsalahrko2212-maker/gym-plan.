@@ -8,6 +8,7 @@ import { tx } from './db.js';
 import { SECTIONS, publicQuestions, grade, QUESTIONS } from './data/placement.js';
 import { STAGES, LEVEL_TO_STAGE, LEVEL_INFO, totalLessons } from './data/curriculum.js';
 import { registerDaily } from './daily.js';
+import { registerVocab } from './vocab.js';
 
 const COOKIE = 'ec_token';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -46,7 +47,6 @@ export function createApp({ db, secret, clientDist, secureCookies = false, clock
     profile: db.prepare('SELECT * FROM profiles WHERE user_id = ?'),
     latestResult: db.prepare('SELECT * FROM placement_results WHERE user_id = ? ORDER BY id DESC LIMIT 1'),
     path: db.prepare('SELECT * FROM learning_paths WHERE user_id = ?'),
-    wordCount: db.prepare('SELECT COUNT(*) AS n FROM learned_words WHERE user_id = ?'),
     learnedSet: db.prepare('SELECT word FROM learned_words WHERE user_id = ?'),
     studyDates: db.prepare('SELECT study_date FROM study_days WHERE user_id = ? ORDER BY study_date DESC'),
     stageCompletions: db.prepare('SELECT COUNT(*) AS n FROM lesson_completions WHERE user_id = ? AND stage_index = ?'),
@@ -127,6 +127,7 @@ export function createApp({ db, secret, clientDist, secureCookies = false, clock
       ON CONFLICT(user_id, study_date) DO UPDATE SET minutes = minutes + excluded.minutes`).run(userId, today, minutes);
     const ins = db.prepare('INSERT OR IGNORE INTO learned_words (user_id, word) VALUES (?, ?)');
     for (const word of words) ins.run(userId, word);
+    vocab.addLearned(userId, words, today);
     if (q.stageCompletions.get(userId, idx).n >= STAGES[idx].lessons && idx < STAGES.length - 1) {
       db.prepare('UPDATE learning_paths SET current_stage_index = ? WHERE user_id = ?').run(idx + 1, userId);
     }
@@ -252,16 +253,21 @@ export function createApp({ db, secret, clientDist, secureCookies = false, clock
       profile: profileDto(q.profile.get(req.user.id)),
       hasPlacement: Boolean(path),
       path,
-      wordsLearned: q.wordCount.get(req.user.id).n,
+      wordsLearned: vocab.count(req.user.id, today),
+      words: path ? (({ dueToday, forgotten, mastered, todaySet }) => ({ dueToday, forgotten, mastered, todaySet }))(vocab.summary(req.user.id, today)) : null,
       lessonsCompleted: q.totalCompletions.get(req.user.id).n,
       daily: path ? daily.summary(req.user.id, today) : null,
       ...streakInfo(req.user.id, today),
     });
   });
 
+  // ---------- vocabulary + spaced repetition (phase 3) ----------
+  const vocab = registerVocab(app, { db, auth, HttpError, tx, localDate });
+
   // ---------- daily 60-minute lesson (phase 2) ----------
   const daily = registerDaily(app, {
     db, auth, HttpError, tx, localDate, recordLesson, clock, timeScale, graceMs,
+    onReviewAnswers: (userId, pairs, today) => pairs.forEach(([en, ok]) => vocab.recordByEn(userId, en, ok, today)),
     hasPath: (userId) => Boolean(q.path.get(userId)),
   });
 
