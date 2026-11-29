@@ -69,7 +69,7 @@ export default function HomePage() {
         </section>
       </div>
 
-      {data.words && <WordsStrip w={data.words} />}
+      {data.words && <WordsStrip w={data.words} v={data.videos} />}
 
       {plan && (
         <section className="card" data-testid="plan">
@@ -148,7 +148,7 @@ function TodayBox({ daily }: { daily: HomeData['daily'] }) {
   );
 }
 
-function WordsStrip({ w }: { w: NonNullable<HomeData['words']> }) {
+function WordsStrip({ w, v }: { w: NonNullable<HomeData['words']>; v: HomeData['videos'] }) {
   const { t, fmt } = useApp();
   const ts = w.todaySet;
   return (
@@ -174,6 +174,13 @@ function WordsStrip({ w }: { w: NonNullable<HomeData['words']> }) {
         </div>
         <Link to="/words/review" className={`btn ${w.dueToday ? 'btn-primary' : 'btn-ghost'}`} data-testid="dash-review">{t('words.review.start')}</Link>
       </div>
+      {v && (
+        <div className="ws-item">
+          <span className="stat-icon tone-bg-orange"><Icon name="film" /></span>
+          <div className="flex1 min0"><strong>{t('videos.title')}</strong><div className="muted small" data-testid="dash-videos">{t('videos.dashText', { c: fmt(v.completed), t: fmt(v.total) })}</div></div>
+          <Link to="/videos" className="btn btn-ghost" data-testid="dash-open-videos">{t('videos.open')}</Link>
+        </div>
+      )}
     </section>
   );
 }

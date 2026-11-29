@@ -187,6 +187,23 @@ export const MIGRATIONS: { version: number; name: string; sql: string }[] = [
         PRIMARY KEY (user_id, key)
       );`,
   },
+  {
+    version: 5,
+    name: 'phase 4: video listening progress',
+    sql: `
+      CREATE TABLE video_progress (
+        user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        video_id     TEXT NOT NULL,
+        watched      INTEGER NOT NULL DEFAULT 0,
+        watched_date TEXT,
+        attempts     INTEGER NOT NULL DEFAULT 0,
+        last_score   INTEGER,
+        best_score   INTEGER,
+        quiz_total   INTEGER,
+        quiz_date    TEXT,
+        PRIMARY KEY (user_id, video_id)
+      );`,
+  },
 ];
 
 export function openDb(file: string): DB {

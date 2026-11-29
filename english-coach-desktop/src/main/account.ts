@@ -46,7 +46,7 @@ const PLAN_BASE: { key: PlanItem['key']; minutes: number; phase: number }[] = [
   { key: 'listening', minutes: 10, phase: 2 }, { key: 'vocabulary', minutes: 10, phase: 2 }, { key: 'video', minutes: 10, phase: 2 },
   { key: 'conversation', minutes: 20, phase: 2 }, { key: 'review', minutes: 5, phase: 2 }, { key: 'quiz', minutes: 5, phase: 2 },
 ];
-export const BUILT_PHASE = 3;
+export const BUILT_PHASE = 4;
 
 export function dailyPlan(dailyMinutes: number): { totalMinutes: number; items: PlanItem[] } {
   const scale = dailyMinutes / 60;
@@ -281,12 +281,12 @@ export function createAccounts(db: DB, opts: { now?: () => Date } = {}) {
     for (const w of words) ins.run(userId, w.toLowerCase());
   }
 
-  function home(userId: number, daily: HomeData['daily'] = null, words: HomeData['words'] = null): HomeData {
+  function home(userId: number, daily: HomeData['daily'] = null, videos: HomeData['videos'] = null, words: HomeData['words'] = null): HomeData {
     const s = session(userId);
     const today = localDate(now());
     const path = pathDto(userId);
     return {
-      user: s.user, profile: s.profile, placement: resultDto(q.latestResult.get(userId) as Row | undefined), path, daily, words,
+      user: s.user, profile: s.profile, placement: resultDto(q.latestResult.get(userId) as Row | undefined), path, daily, videos, words,
       stats: { wordsLearned: words ? words.learned : Number((q.wordCount.get(userId) as { n: number }).n), ...streakInfo(userId, today) },
       plan: path ? dailyPlan(s.profile.dailyMinutes) : null,
       today,

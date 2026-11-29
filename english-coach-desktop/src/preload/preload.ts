@@ -39,6 +39,13 @@ const api: CoachApi = {
     getDraft: (key) => call(CH.wordsGetDraft, key),
     saveDraft: (key, data) => call(CH.wordsSaveDraft, key, data),
   },
+  videos: {
+    library: () => call(CH.videosLibrary),
+    detail: (id) => call(CH.videosDetail, id),
+    watched: (id) => call(CH.videosWatched, id),
+    quiz: (id, a) => call(CH.videosQuiz, id, a),
+    keyword: (id, en) => call(CH.videosKeyword, id, en),
+  },
   lessons: {
     overview: () => call(CH.lessonsOverview),
     open: (day) => call(CH.lessonsOpen, day),

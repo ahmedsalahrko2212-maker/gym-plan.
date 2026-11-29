@@ -355,6 +355,13 @@ export function createVocab(db: DB, o: { today: () => string }) {
   }
 
   return {
+    /** Add one bank word to the notebook (e.g. a video keyword); false if it was already there. */
+    addWord(userId: number, wordId: string, source = 'video') {
+      if (!WORD_BY_ID.get(wordId) || q.card.get(userId, wordId)) return false;
+      addCard(userId, wordId, source, o.today(), { ...newCard(), due_date: o.today() });
+      return true;
+    },
+    inNotebook: (userId: number, wordId: string) => Boolean(q.card.get(userId, wordId)),
     getDraft, saveDraft,
     summary, setWordsPerDay, todaySet, set: (u: number, id: unknown) => setDto(getSet(u, id)), quiz, submitQuiz, review, answerReview, notebook, word, favorite,
     count(userId: number) { syncLessons(userId, o.today()); return Number((q.count.get(userId) as { n: number }).n); },

@@ -14,6 +14,7 @@ import { createStore, AppError, type Store } from './store';
 import { createAccounts, localDate, type Accounts } from './account';
 import { createDaily, type Daily } from './daily';
 import { createVocab, type Vocab } from './vocab';
+import { createVideos, type Videos } from './videos';
 import { CH, type AppInfo, type Result } from '../shared/api';
 
 // Tests can isolate their data folder; must happen before 'ready'.
@@ -39,6 +40,7 @@ let store: Store;
 let accounts: Accounts;
 let daily: Daily;
 let vocab: Vocab;
+let videos: Videos;
 let currentUserId: number | null = null;
 let win: BrowserWindow | null = null;
 
@@ -61,6 +63,7 @@ function start() {
   const now = () => Date.now() + offsetMs;
   accounts = createAccounts(db, { now: () => new Date(now()) });
   vocab = createVocab(db, { today: () => localDate(new Date(now())) });
+  videos = createVideos(db, { today: () => localDate(new Date(now())), addWord: (u, w) => vocab.addWord(u, w), inNotebook: (u, w) => vocab.inNotebook(u, w) });
   daily = createDaily(db, {
     onReviewAnswers: (u, pairs) => pairs.forEach(([en, ok]) => vocab.recordByEn(u, en, ok)),
     now, today: () => localDate(new Date(now())), timeScale,
@@ -207,8 +210,14 @@ function registerIpc() {
   handle(CH.homeGet, () => {
     const u = me();
     const w = accounts.hasPath(u) ? vocab.summary(u) : null;
-    return accounts.home(u, daily.summary(u), w && { learned: w.learned, dueToday: w.dueToday, forgotten: w.forgotten, mastered: w.mastered, todaySet: w.todaySet });
+    return accounts.home(u, daily.summary(u), videos.summary(u), w && { learned: w.learned, dueToday: w.dueToday, forgotten: w.forgotten, mastered: w.mastered, todaySet: w.todaySet });
   });
+  // ---------- phase 4: videos ----------
+  handle(CH.videosLibrary, () => videos.library(me()));
+  handle(CH.videosDetail, (id) => videos.detail(me(), id));
+  handle(CH.videosWatched, (id) => videos.watched(me(), id));
+  handle(CH.videosQuiz, (id, a) => videos.quiz(me(), id, a));
+  handle(CH.videosKeyword, (id, en) => videos.keyword(me(), id, en));
   // ---------- phase 3: vocabulary ----------
   handle(CH.wordsSummary, () => vocab.summary(me()));
   handle(CH.wordsPerDay, (n) => vocab.setWordsPerDay(me(), n));

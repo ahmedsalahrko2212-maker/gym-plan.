@@ -1,4 +1,5 @@
 import type { ActivityKey, CourseOverview, Drafts, LessonState, PublicDay } from './course';
+import type { VideoDetail, VideoLibrary, VideoProgress, VideoQuizResult } from './videos';
 import type { Card, NotebookResult, Question, ReviewAnswer, SetDto, SetResult, VocabSummary, WordDto } from './words';
 /**
  * The contract between the UI (renderer) and the main process.
@@ -71,6 +72,7 @@ export interface HomeData {
   user: User; profile: Profile; placement: PlacementResult | null; path: LearningPath | null;
   stats: { wordsLearned: number; streak: number; totalDays: number; studiedToday: boolean };
   plan: { totalMinutes: number; items: PlanItem[] } | null;
+  videos: { watched: number; completed: number; total: number } | null;
   words: { learned: number; dueToday: number; forgotten: number; mastered: number; todaySet: VocabSummary['todaySet'] } | null;
   daily: { courseDays: number; completedDays: number; finished: boolean; currentDay: number | null; status: string | null; percent: number; title: Bi | null } | null;
   today: string;
@@ -111,6 +113,13 @@ export interface CoachApi {
     favorite(id: string, on: boolean): Promise<Result<boolean>>;
     getDraft(key: string): Promise<Result<Record<string, unknown> | null>>;
     saveDraft(key: string, data: Record<string, unknown>): Promise<Result<true>>;
+  };
+  videos: {
+    library(): Promise<Result<VideoLibrary>>;
+    detail(id: string): Promise<Result<{ video: VideoDetail; progress: VideoProgress }>>;
+    watched(id: string): Promise<Result<VideoProgress>>;
+    quiz(id: string, answers: number[]): Promise<Result<{ result: VideoQuizResult; progress: VideoProgress }>>;
+    keyword(id: string, en: string): Promise<Result<{ added: boolean; wordId: string }>>;
   };
   lessons: {
     overview(): Promise<Result<CourseOverview>>;
@@ -158,6 +167,7 @@ export const CH = {
   homeGet: 'home:get',
   wordsSummary: 'words:summary', wordsPerDay: 'words:perDay', wordsToday: 'words:today', wordsQuiz: 'words:quiz', wordsSubmit: 'words:submit',
   wordsReview: 'words:review', wordsAnswer: 'words:answer', wordsNotebook: 'words:notebook', wordsWord: 'words:word', wordsFavorite: 'words:favorite', wordsGetDraft: 'words:getDraft', wordsSaveDraft: 'words:saveDraft',
+  videosLibrary: 'videos:library', videosDetail: 'videos:detail', videosWatched: 'videos:watched', videosQuiz: 'videos:quiz', videosKeyword: 'videos:keyword',
   lessonsOverview: 'lessons:overview', lessonsOpen: 'lessons:open', lessonsStart: 'lessons:start', lessonsPause: 'lessons:pause',
   lessonsHeartbeat: 'lessons:heartbeat', lessonsTask: 'lessons:task', lessonsDraft: 'lessons:draft', lessonsComplete: 'lessons:complete',
 } as const;

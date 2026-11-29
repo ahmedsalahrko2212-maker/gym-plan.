@@ -18,6 +18,8 @@ import WordsPage from './pages/WordsPage';
 import LearnSetPage from './pages/LearnSetPage';
 import WordReviewPage from './pages/WordReviewPage';
 import NotebookPage from './pages/NotebookPage';
+import VideosPage from './pages/VideosPage';
+import VideoPage from './pages/VideoPage';
 import Shell from './components/Shell';
 import HomePage from './pages/HomePage';
 import SettingsPage from './pages/SettingsPage';
@@ -38,6 +40,8 @@ function Gate() {
         <Route path="/placement" element={<PlacementPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/lessons" element={<LessonsPage />} />
+        <Route path="/videos" element={<VideosPage />} />
+        <Route path="/videos/:id" element={<VideoPage />} />
         <Route path="/words" element={<WordsPage />} />
         <Route path="/words/learn" element={<LearnSetPage />} />
         <Route path="/words/review" element={<WordReviewPage />} />
