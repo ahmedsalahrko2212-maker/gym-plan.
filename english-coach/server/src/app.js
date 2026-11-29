@@ -6,7 +6,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { tx } from './db.js';
 import { SECTIONS, publicQuestions, grade, QUESTIONS } from './data/placement.js';
-import { STAGES, LEVEL_TO_STAGE, LEVEL_INFO, WORDS_PER_LESSON, dailyPlan, totalLessons } from './data/curriculum.js';
+import { STAGES, LEVEL_TO_STAGE, LEVEL_INFO, totalLessons } from './data/curriculum.js';
+import { registerDaily } from './daily.js';
 
 const COOKIE = 'ec_token';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -14,7 +15,7 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const GOALS = ['fluent_speaking', 'work', 'travel', 'study', 'exams'];
 const SELF_LEVELS = ['absolute_beginner', 'beginner', 'intermediate', 'advanced'];
 
-class HttpError extends Error {
+export class HttpError extends Error {
   constructor(status, code) { super(code); this.status = status; this.code = code; }
 }
 const bad = (code) => new HttpError(400, code);
@@ -30,7 +31,7 @@ function addDays(date, n) {
   return d.toISOString().slice(0, 10);
 }
 
-export function createApp({ db, secret, clientDist, secureCookies = false }) {
+export function createApp({ db, secret, clientDist, secureCookies = false, clock = Date.now, timeScale = 1, graceMs = 30_000 }) {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '100kb' }));
@@ -50,7 +51,6 @@ export function createApp({ db, secret, clientDist, secureCookies = false }) {
     studyDates: db.prepare('SELECT study_date FROM study_days WHERE user_id = ? ORDER BY study_date DESC'),
     stageCompletions: db.prepare('SELECT COUNT(*) AS n FROM lesson_completions WHERE user_id = ? AND stage_index = ?'),
     totalCompletions: db.prepare('SELECT COUNT(*) AS n FROM lesson_completions WHERE user_id = ?'),
-    completionOnDate: db.prepare('SELECT * FROM lesson_completions WHERE user_id = ? AND study_date = ? ORDER BY id DESC LIMIT 1'),
   };
 
   function issue(res, userId) {
@@ -117,28 +117,19 @@ export function createApp({ db, secret, clientDist, secureCookies = false }) {
     };
   }
 
-  function buildTodayLesson(userId, today) {
+  /** Bookkeeping shared by every finished lesson: lesson count, study day, learned words, stage advance. */
+  function recordLesson(userId, today, minutes, words) {
     const p = q.path.get(userId);
-    if (!p) throw new HttpError(409, 'placement_required');
-    const prof = q.profile.get(userId);
     const idx = p.current_stage_index;
-    const stage = STAGES[idx];
-    const learned = new Set(q.learnedSet.all(userId).map((r) => r.word));
-    const doneToday = q.completionOnDate.get(userId, today);
-    const lessonNo = q.stageCompletions.get(userId, idx).n + 1;
-    let words = stage.words.filter((x) => !learned.has(x.en)).slice(0, WORDS_PER_LESSON);
-    const isReview = words.length === 0;
-    if (isReview) words = stage.words.slice(0, WORDS_PER_LESSON); // stage bank exhausted → review set
-    return {
-      stageIndex: idx,
-      stage: { id: stage.id, cefr: stage.cefr, title: stage.title },
-      lessonNo: Math.min(lessonNo, stage.lessons),
-      totalLessons: stage.lessons,
-      isReview,
-      completedToday: Boolean(doneToday),
-      plan: dailyPlan(prof.daily_minutes),
-      words,
-    };
+    db.prepare('INSERT INTO lesson_completions (user_id, stage_index, lesson_no, study_date, minutes) VALUES (?, ?, ?, ?, ?)')
+      .run(userId, idx, q.stageCompletions.get(userId, idx).n + 1, today, minutes);
+    db.prepare(`INSERT INTO study_days (user_id, study_date, minutes) VALUES (?, ?, ?)
+      ON CONFLICT(user_id, study_date) DO UPDATE SET minutes = minutes + excluded.minutes`).run(userId, today, minutes);
+    const ins = db.prepare('INSERT OR IGNORE INTO learned_words (user_id, word) VALUES (?, ?)');
+    for (const word of words) ins.run(userId, word);
+    if (q.stageCompletions.get(userId, idx).n >= STAGES[idx].lessons && idx < STAGES.length - 1) {
+      db.prepare('UPDATE learning_paths SET current_stage_index = ? WHERE user_id = ?').run(idx + 1, userId);
+    }
   }
 
   // ---------- auth ----------
@@ -263,37 +254,15 @@ export function createApp({ db, secret, clientDist, secureCookies = false }) {
       path,
       wordsLearned: q.wordCount.get(req.user.id).n,
       lessonsCompleted: q.totalCompletions.get(req.user.id).n,
+      daily: path ? daily.summary(req.user.id, today) : null,
       ...streakInfo(req.user.id, today),
     });
   });
 
-  // ---------- daily lesson ----------
-  app.get('/api/lesson/today', auth, (req, res) => {
-    res.json({ lesson: buildTodayLesson(req.user.id, localDate(req.query.today)) });
-  });
-
-  app.post('/api/lesson/complete', auth, (req, res) => {
-    const today = localDate(req.body?.today);
-    const minutes = Number.isInteger(req.body?.minutes) ? Math.min(Math.max(req.body.minutes, 0), 240) : 0;
-    const lesson = buildTodayLesson(req.user.id, today);
-    if (lesson.completedToday) throw new HttpError(409, 'already_completed_today');
-    const allowed = new Set(lesson.words.map((x) => x.en));
-    const learned = Array.isArray(req.body?.learnedWords) ? req.body.learnedWords.filter((x) => allowed.has(x)) : [];
-    const userId = req.user.id;
-    tx(db, () => {
-      db.prepare(`INSERT INTO lesson_completions (user_id, stage_index, lesson_no, study_date, minutes) VALUES (?, ?, ?, ?, ?)`)
-        .run(userId, lesson.stageIndex, q.stageCompletions.get(userId, lesson.stageIndex).n + 1, today, minutes);
-      db.prepare(`INSERT INTO study_days (user_id, study_date, minutes) VALUES (?, ?, ?)
-        ON CONFLICT(user_id, study_date) DO UPDATE SET minutes = minutes + excluded.minutes`).run(userId, today, minutes);
-      const ins = db.prepare('INSERT OR IGNORE INTO learned_words (user_id, word) VALUES (?, ?)');
-      for (const word of learned) ins.run(userId, word);
-      // Advance to the next stage when this one is finished.
-      const stage = STAGES[lesson.stageIndex];
-      if (q.stageCompletions.get(userId, lesson.stageIndex).n >= stage.lessons && lesson.stageIndex < STAGES.length - 1) {
-        db.prepare('UPDATE learning_paths SET current_stage_index = ? WHERE user_id = ?').run(lesson.stageIndex + 1, userId);
-      }
-    });
-    res.status(201).json({ ok: true, wordsLearned: q.wordCount.get(userId).n, ...streakInfo(userId, today), path: pathDto(userId) });
+  // ---------- daily 60-minute lesson (phase 2) ----------
+  const daily = registerDaily(app, {
+    db, auth, HttpError, tx, localDate, recordLesson, clock, timeScale, graceMs,
+    hasPath: (userId) => Boolean(q.path.get(userId)),
   });
 
   app.get('/api/health', (_req, res) => res.json({ ok: true }));

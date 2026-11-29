@@ -66,6 +66,29 @@ CREATE TABLE IF NOT EXISTS study_days (
   PRIMARY KEY (user_id, study_date)
 );
 
+-- Phase 2: daily 60-minute lessons
+CREATE TABLE IF NOT EXISTS daily_sessions (
+  user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  day_no       INTEGER NOT NULL,
+  status       TEXT NOT NULL DEFAULT 'in_progress',  -- in_progress | completed
+  started_at   INTEGER NOT NULL,                     -- ms epoch
+  completed_at INTEGER,
+  study_date   TEXT,                                 -- learner's local date when completed
+  PRIMARY KEY (user_id, day_no)
+);
+
+CREATE TABLE IF NOT EXISTS daily_activities (
+  user_id       INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  day_no        INTEGER NOT NULL,
+  activity_key  TEXT NOT NULL,
+  elapsed_ms    INTEGER NOT NULL DEFAULT 0,
+  running_since INTEGER,          -- ms epoch while the timer runs, NULL when paused
+  last_beat     INTEGER,          -- last heartbeat from the open app
+  task_done     INTEGER NOT NULL DEFAULT 0,
+  result        TEXT,
+  PRIMARY KEY (user_id, day_no, activity_key)
+);
+
 CREATE TABLE IF NOT EXISTS learned_words (
   user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   word       TEXT NOT NULL,

@@ -100,20 +100,12 @@ try {
   log('dashboard shows level, stage, words, streak, progress');
 
   await page.click('[data-testid=start-lesson]');
-  await page.waitForSelector('[data-testid=word-card]');
-  assert.equal(await page.locator('[data-testid=word-card]').count(), 5);
-  for (let i = 0; i < 3; i++) await page.locator('[data-testid=word-know]').nth(i).click();
-  await page.screenshot({ path: path.join(shots, '06-lesson.png'), fullPage: true });
-  await page.click('[data-testid=complete-lesson]');
-  await page.waitForSelector('[data-testid=lesson-done]');
-  log('"start today\'s lesson" opens a lesson; completing it saves progress');
-
+  await page.waitForURL('**/lesson/1');
+  await page.waitForSelector('[data-testid=day-title]');
+  assert.match(await page.innerText('[data-testid=day-title]'), /التحيات/);
   await page.goto(`${BASE}/dashboard`);
   await page.waitForSelector('[data-testid=stat-words]');
-  assert.match(await stat('words'), /\b3\b/);
-  assert.match(await stat('streak'), /\b1\b/);
-  assert.doesNotMatch(await stat('progress'), /\n0\u200e?[%٪]\u200e?$/);
-  log('after reload: 3 words learned, streak 1, progress > 0 (saved in DB)');
+  log('"start today\'s lesson" opens day 1 of the daily course (full flow: npm run test:daily)');
 
   await page.click('[data-testid=lang-toggle]');
   assert.equal(await page.getAttribute('html', 'dir'), 'ltr');

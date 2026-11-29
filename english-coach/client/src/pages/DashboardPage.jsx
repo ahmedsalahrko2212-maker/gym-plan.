@@ -54,9 +54,7 @@ export default function DashboardPage() {
             <div className="bar"><span style={{ width: `${(path.stageProgress.done / path.stageProgress.total) * 100}%` }} /></div>
             <small>{t('dash.lessonOf', { n: Math.min(path.stageProgress.done + 1, path.stageProgress.total), t: path.stageProgress.total })}</small>
           </div>
-          <Link to="/lesson" className="btn btn-primary btn-lg start-btn" data-testid="start-lesson">
-            <Icon name="play" size={18} /> {data.studiedToday ? t('dash.doneToday') : t('dash.startLesson')}
-          </Link>
+          <TodayBox daily={data.daily} />
         </div>
         <div className="hero-ring">
           <ProgressRing value={path.progressPercent} label={t('dash.progress')} text={pct(path.progressPercent)} />
@@ -97,6 +95,43 @@ function Stat({ icon, tone, label, value, sub, testid }) {
         <div className="stat-value">{value}</div>
         {sub && <div className="stat-sub">{sub}</div>}
       </div>
+    </div>
+  );
+}
+
+function TodayBox({ daily }) {
+  const { t, pick, fmt } = useI18n();
+  if (!daily) return null;
+  if (daily.finished) {
+    return (
+      <div className="today-box" data-testid="today-box">
+        <strong>{t('daily.msg.courseFinished')}</strong>
+        <Link to="/lesson" className="btn btn-primary btn-lg start-btn" data-testid="start-lesson">{t('daily.msg.backToCourse')}</Link>
+      </div>
+    );
+  }
+  const st = daily.status;
+  const label = st === 'in_progress' ? `${t('daily.continue')} · ${fmt(daily.percent)}%` : st === 'tomorrow' ? t('dash.doneToday') : t('dash.startLesson');
+  return (
+    <div className="today-box" data-testid="today-box">
+      <div className="today-head">
+        <span className="chip chip-soft">{t('daily.dayOf', { n: daily.currentDay, t: daily.courseDays })}</span>
+        <strong>{pick(daily.title)}</strong>
+      </div>
+      <div className="stage-bar">
+        <div className="bar"><span style={{ width: `${st === 'tomorrow' ? 100 : daily.percent}%` }} /></div>
+        <small data-testid="today-percent">{t('daily.dailyProgress')}: {fmt(st === 'tomorrow' ? 100 : daily.percent)}%</small>
+      </div>
+      {st === 'tomorrow' ? (
+        <>
+          <p className="muted small">{t('daily.msg.tomorrow')}</p>
+          <Link to="/lesson" className="btn btn-ghost btn-lg start-btn" data-testid="start-lesson"><Icon name="check" size={18} /> {label}</Link>
+        </>
+      ) : (
+        <Link to={`/lesson/${daily.currentDay}`} className="btn btn-primary btn-lg start-btn" data-testid="start-lesson">
+          <Icon name="play" size={18} /> {label}
+        </Link>
+      )}
     </div>
   );
 }

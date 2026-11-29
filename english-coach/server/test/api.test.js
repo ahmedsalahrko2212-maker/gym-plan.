@@ -80,7 +80,7 @@ test('full learner flow: register → profile → placement → dashboard → le
   // Dashboard before placement; lesson blocked
   let d = await api('GET', '/api/dashboard?today=2026-11-28');
   assert.equal(d.body.hasPlacement, false);
-  assert.equal((await api('GET', '/api/lesson/today')).status, 409);
+  assert.equal((await api('GET', '/api/daily')).status, 409);
 
   // Questions never leak answers
   const qs = await api('GET', '/api/placement/questions');
@@ -102,39 +102,12 @@ test('full learner flow: register → profile → placement → dashboard → le
   const saved = await api('GET', '/api/placement/result');
   assert.equal(saved.body.result.level, 'pre_a1');
 
-  // Day 1 lesson
-  let l = await api('GET', '/api/lesson/today?today=2026-11-28');
-  assert.equal(l.body.lesson.words.length, 5);
-  assert.equal(l.body.lesson.plan.reduce((n, x) => n + x.minutes, 0), 60);
-  const words1 = l.body.lesson.words.map((w) => w.en);
-  let c = await api('POST', '/api/lesson/complete', { today: '2026-11-28', minutes: 60, learnedWords: [...words1, 'hacker-word'] });
-  assert.equal(c.status, 201);
-  assert.equal(c.body.wordsLearned, 5);
-  assert.equal(c.body.streak, 1);
-  // Can't complete twice the same day
-  assert.equal((await api('POST', '/api/lesson/complete', { today: '2026-11-28', learnedWords: words1 })).status, 409);
-
-  // Day 2 → new words, streak 2
-  l = await api('GET', '/api/lesson/today?today=2026-11-29');
-  assert.notDeepEqual(l.body.lesson.words.map((w) => w.en), words1);
-  assert.equal(l.body.lesson.lessonNo, 2);
-  c = await api('POST', '/api/lesson/complete', { today: '2026-11-29', minutes: 60, learnedWords: l.body.lesson.words.map((w) => w.en).slice(0, 3) });
-  assert.equal(c.body.wordsLearned, 8);
-  assert.equal(c.body.streak, 2);
-
-  d = await api('GET', '/api/dashboard?today=2026-11-29');
+  // Dashboard now points at day 1 of the daily course
+  d = await api('GET', '/api/dashboard?today=2026-11-28');
   assert.equal(d.body.hasPlacement, true);
-  assert.equal(d.body.wordsLearned, 8);
-  assert.equal(d.body.streak, 2);
-  assert.equal(d.body.totalDays, 2);
-  assert.equal(d.body.studiedToday, true);
-  assert.ok(d.body.path.progressPercent > 0);
-  assert.equal(d.body.path.stageProgress.done, 2);
-
-  // A missed day breaks the streak (but total days stay)
-  d = await api('GET', '/api/dashboard?today=2026-12-01');
-  assert.equal(d.body.streak, 0);
-  assert.equal(d.body.totalDays, 2);
+  assert.equal(d.body.wordsLearned, 0);
+  assert.equal(d.body.daily.currentDay, 1);
+  assert.equal(d.body.daily.status, 'available');
 
   // Retake with a higher score rebuilds the path
   const re = await api('POST', '/api/placement/submit', { answers: answersFor((q) => q.tier <= 1) });

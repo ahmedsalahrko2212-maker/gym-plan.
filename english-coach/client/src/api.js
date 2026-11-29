@@ -26,16 +26,4 @@ export function today() {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
-/** Speak English text with the browser's speech synthesis. Returns false if unsupported. */
-export function speak(text, rate = 0.9) {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return false;
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = 'en-US';
-  u.rate = rate;
-  const voice = window.speechSynthesis.getVoices().find((v) => v.lang?.startsWith('en'));
-  if (voice) u.voice = voice;
-  window.speechSynthesis.cancel();
-  window.speechSynthesis.speak(u);
-  return true;
-}
-export const canSpeak = () => typeof window !== 'undefined' && 'speechSynthesis' in window;
+export { speak, canSpeak } from './speech.js';

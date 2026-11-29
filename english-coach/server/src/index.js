@@ -22,6 +22,8 @@ const app = createApp({
   secret: loadSecret(),
   clientDist: path.resolve(__dirname, '..', '..', 'client', 'dist'),
   secureCookies: process.env.COOKIE_SECURE === 'true',
+  // For demos/tests only: e.g. 0.01 makes the 60-minute lesson last 36 seconds.
+  timeScale: Number(process.env.LESSON_TIME_SCALE) > 0 ? Number(process.env.LESSON_TIME_SCALE) : 1,
 });
 
 const port = Number(process.env.PORT) || 3000;

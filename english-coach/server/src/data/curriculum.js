@@ -106,20 +106,6 @@ export const LEVEL_INFO = {
   b2: { cefr: 'B2', ar: 'فوق المتوسط', en: 'Upper-Intermediate' },
 };
 
-export const WORDS_PER_LESSON = 5;
-
-/** Daily plan split for the chosen study time (default 60 min). */
-export function dailyPlan(minutes = 60) {
-  const parts = [
-    { key: 'review', ratio: 10 / 60, title: { ar: 'مراجعة كلمات الأمس', en: 'Review yesterday’s words' } },
-    { key: 'vocab', ratio: 15 / 60, title: { ar: 'كلمات جديدة', en: 'New words' } },
-    { key: 'listening', ratio: 15 / 60, title: { ar: 'استماع ونطق', en: 'Listening & pronunciation' } },
-    { key: 'grammar', ratio: 10 / 60, title: { ar: 'قاعدة اليوم', en: 'Today’s grammar' } },
-    { key: 'speaking', ratio: 10 / 60, title: { ar: 'تحدّث بصوت عالٍ', en: 'Speak out loud' } },
-  ];
-  return parts.map((p) => ({ key: p.key, title: p.title, minutes: Math.max(1, Math.round(p.ratio * minutes)) }));
-}
-
 export function totalLessons() {
   return STAGES.reduce((n, s) => n + s.lessons, 0);
 }

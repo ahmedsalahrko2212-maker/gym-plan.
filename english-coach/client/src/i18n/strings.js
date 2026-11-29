@@ -1,3 +1,5 @@
+import { DAILY } from './dailyStrings.js';
+
 export const STRINGS = {
   ar: {
     appName: 'مدرب الإنجليزي',
@@ -16,6 +18,8 @@ export const STRINGS = {
       weak_password: 'كلمة المرور يجب أن تكون ٨ أحرف على الأقل', email_taken: 'هذا البريد مسجل بالفعل',
       invalid_credentials: 'البريد أو كلمة المرور غير صحيحة', invalid_minutes: 'مدة المذاكرة يجب أن تكون بين ١٠ و٢٤٠ دقيقة',
       already_completed_today: 'أكملت درس اليوم بالفعل 🎉', placement_required: 'أكمل اختبار تحديد المستوى أولاً',
+      day_locked: 'هذا اليوم مغلق بعد', come_back_tomorrow: 'الدرس التالي يُفتح غداً', previous_activity_not_done: 'أنهِ النشاط السابق أولاً',
+      activities_not_done: 'لا يمكن تسجيل الدرس قبل إنهاء كل الأنشطة', task_incomplete: 'أكمل المهمة أولاً', activity_not_started: 'ابدأ النشاط أولاً',
       network: 'تعذر الاتصال بالخادم', generic: 'حدث خطأ، حاول مرة أخرى',
     },
     dash: {
@@ -45,13 +49,8 @@ export const STRINGS = {
       selfLevels: { absolute_beginner: 'مبتدئ تماماً', beginner: 'مبتدئ', intermediate: 'متوسط', advanced: 'متقدم' },
       languages: { ar: 'العربية', en: 'English' },
     },
-    lesson: {
-      title: 'درس اليوم', plan: 'خطة الساعة', newWords: 'كلمات اليوم', tapToHear: 'اضغط للاستماع', iKnow: 'حفظتها',
-      learned: 'تم ✓', complete: 'إنهاء الدرس وحفظ التقدم', completed: 'أحسنت! تم حفظ درس اليوم 🎉',
-      review: 'مراجعة', phase1Note: 'هذه نسخة المرحلة الأولى من الدرس اليومي: كلمات جديدة مع النطق. محتوى الدرس الكامل (قواعد، استماع، محادثة) سيُبنى في المرحلة التالية.',
-      back: 'العودة للرئيسية', streakNow: 'أيام الالتزام: {n}', wordsNow: 'كلماتك: {n}',
-    },
     loading: 'جاري التحميل...',
+    daily: DAILY.ar,
   },
   en: {
     appName: 'English Coach',
@@ -70,6 +69,8 @@ export const STRINGS = {
       weak_password: 'Password must be at least 8 characters', email_taken: 'This email is already registered',
       invalid_credentials: 'Wrong email or password', invalid_minutes: 'Study time must be 10–240 minutes',
       already_completed_today: "You already finished today's lesson 🎉", placement_required: 'Please take the placement test first',
+      day_locked: 'This day is locked', come_back_tomorrow: 'The next lesson opens tomorrow', previous_activity_not_done: 'Finish the previous activity first',
+      activities_not_done: "You can't complete the lesson before finishing every activity", task_incomplete: 'Finish the task first', activity_not_started: 'Start the activity first',
       network: "Can't reach the server", generic: 'Something went wrong, please try again',
     },
     dash: {
@@ -99,12 +100,7 @@ export const STRINGS = {
       selfLevels: { absolute_beginner: 'Absolute beginner', beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced' },
       languages: { ar: 'العربية', en: 'English' },
     },
-    lesson: {
-      title: "Today's lesson", plan: 'Your hour', newWords: "Today's words", tapToHear: 'Tap to listen', iKnow: 'Got it',
-      learned: 'Done ✓', complete: 'Finish lesson & save progress', completed: "Great job! Today's lesson is saved 🎉",
-      review: 'Review', phase1Note: 'This is the phase-1 version of the daily lesson: new words with pronunciation. Full lesson content (grammar, listening, conversation) comes in the next phase.',
-      back: 'Back to dashboard', streakNow: 'Streak: {n}', wordsNow: 'Your words: {n}',
-    },
     loading: 'Loading...',
+    daily: DAILY.en,
   },
 };
