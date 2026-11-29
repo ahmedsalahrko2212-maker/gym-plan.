@@ -14,6 +14,7 @@ export default function Layout({ children }) {
     { to: '/tutor', icon: 'mic', label: t('tutor.nav') },
     { to: '/words', icon: 'words', label: t('words.nav') },
     { to: '/videos', icon: 'film', label: t('videos.nav') },
+    { to: '/exams', icon: 'chart', label: t('exams.nav') },
     { to: '/placement', icon: 'test', label: t('nav.placement') },
     { to: '/profile', icon: 'user', label: t('nav.profile') },
   ];
@@ -43,7 +44,7 @@ export default function Layout({ children }) {
       </header>
       <main className="content">{children}</main>
       <nav className="bottomnav" aria-label="mobile">
-        {items.filter((i) => i.to !== '/placement' && i.to !== '/profile').map((i) => (
+        {items.filter((i) => !['/placement', '/profile', '/videos'].includes(i.to)).map((i) => (
           <NavLink key={i.to} to={i.to} className="bottomnav-link"><Icon name={i.icon} size={22} /><span>{i.label}</span></NavLink>
         ))}
       </nav>

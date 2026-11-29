@@ -61,6 +61,7 @@ export default function DashboardPage() {
         </div>
       </section>
 
+      {data.exams && <ExamStrip e={data.exams} />}
       {data.words && <WordsStrip w={data.words} v={data.videos} tutor={data.tutor} />}
 
       <section className="stats-grid">
@@ -184,6 +185,27 @@ function WordsStrip({ w, v, tutor }) {
           <Link to="/videos" className="btn btn-ghost" data-testid="dash-open-videos">{t('videos.open')}</Link>
         </div>
       )}
+    </section>
+  );
+}
+
+function ExamStrip({ e }) {
+  const { t, fmt } = useI18n();
+  const urgent = e.pendingReviews > 0 || ['available', 'in_progress', 'retake_available'].includes(e.weekly.status) || ['available', 'in_progress', 'retake_available'].includes(e.monthly.status);
+  const line = (type) => {
+    const s = e[type];
+    return `${t(`exams.types.${type}`)}: ${t(`exams.status.${s.status}`, { n: s.status === 'locked' ? fmt(s.daysLeft) : s.pendingReviews, d: s.dueDate })}`;
+  };
+  return (
+    <section className={`card exam-strip ${urgent ? 'urgent' : ''}`} data-testid="exam-strip">
+      <span className="stat-icon tone-bg-orange"><Icon name="chart" /></span>
+      <div className="flex1 min0">
+        <strong>{t('exams.title')}</strong>
+        <div className="muted small" data-testid="exam-strip-weekly">{line('weekly')}</div>
+        <div className="muted small">{line('monthly')}</div>
+        {e.pendingReviews > 0 && <div className="small">🎯 {t('exams.reviewsTitle')}: {fmt(e.pendingReviews)}</div>}
+      </div>
+      <Link to="/exams" className={`btn ${urgent ? 'btn-primary' : 'btn-ghost'}`} data-testid="dash-exams">{t('exams.nav')}</Link>
     </section>
   );
 }

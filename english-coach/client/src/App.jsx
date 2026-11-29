@@ -16,6 +16,9 @@ import VideosPage from './pages/VideosPage.jsx';
 import VideoPage from './pages/VideoPage.jsx';
 import TutorPage from './pages/TutorPage.jsx';
 import TutorSessionPage from './pages/TutorSessionPage.jsx';
+import ExamsPage from './pages/ExamsPage.jsx';
+import ExamPage from './pages/ExamPage.jsx';
+import ExamReviewPage from './pages/ExamReviewPage.jsx';
 
 function Protected({ children }) {
   const { user, loading } = useAuth();
@@ -44,6 +47,9 @@ export default function App() {
       <Route path="/videos/:id" element={<Protected><VideoPage /></Protected>} />
       <Route path="/tutor" element={<Protected><TutorPage /></Protected>} />
       <Route path="/tutor/:id" element={<Protected><TutorSessionPage /></Protected>} />
+      <Route path="/exams" element={<Protected><ExamsPage /></Protected>} />
+      <Route path="/exams/review/:id" element={<Protected><ExamReviewPage /></Protected>} />
+      <Route path="/exams/:id" element={<Protected><ExamPage /></Protected>} />
       <Route path="*" element={<Navigate to="/dashboard" replace />} />
     </Routes>
   );

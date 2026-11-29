@@ -13,6 +13,7 @@ import { registerVideos } from './videos.js';
 import { registerTutor } from './tutor/routes.js';
 import { createTutorAI } from './tutor/ai.js';
 import { createSpeech } from './tutor/speech.js';
+import { registerExams } from './exams/routes.js';
 
 const COOKIE = 'ec_token';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -36,7 +37,7 @@ function addDays(date, n) {
   return d.toISOString().slice(0, 10);
 }
 
-export function createApp({ db, secret, clientDist, secureCookies = false, clock = Date.now, timeScale = 1, graceMs = 30_000, ai = createTutorAI(), speech = createSpeech() }) {
+export function createApp({ db, secret, clientDist, secureCookies = false, clock = Date.now, timeScale = 1, graceMs = 30_000, ai = createTutorAI(), speech = createSpeech(), examsAlwaysOpen = false }) {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '100kb' }));
@@ -132,9 +133,7 @@ export function createApp({ db, secret, clientDist, secureCookies = false, clock
     const ins = db.prepare('INSERT OR IGNORE INTO learned_words (user_id, word) VALUES (?, ?)');
     for (const word of words) ins.run(userId, word);
     vocab.addLearned(userId, words, today);
-    if (q.stageCompletions.get(userId, idx).n >= STAGES[idx].lessons && idx < STAGES.length - 1) {
-      db.prepare('UPDATE learning_paths SET current_stage_index = ? WHERE user_id = ?').run(idx + 1, userId);
-    }
+    // Moving to the next stage happens only by passing the monthly exam (phase 6), never automatically.
   }
 
   // ---------- auth ----------
@@ -263,6 +262,7 @@ export function createApp({ db, secret, clientDist, secureCookies = false, clock
       daily: path ? daily.summary(req.user.id, today) : null,
       videos: videos.summary(req.user.id),
       tutor: tutor.summary(req.user.id, today),
+      exams: exams.summary(req.user.id, today),
       ...streakInfo(req.user.id, today),
     });
   });
@@ -280,6 +280,9 @@ export function createApp({ db, secret, clientDist, secureCookies = false, clock
     addStudyMinutes: (u, d, m) => db.prepare(`INSERT INTO study_days (user_id, study_date, minutes) VALUES (?, ?, ?)
       ON CONFLICT(user_id, study_date) DO UPDATE SET minutes = minutes + excluded.minutes`).run(u, d, m),
   });
+
+  // ---------- exams (phase 6) ----------
+  const exams = registerExams(app, { db, auth, HttpError, localDate, speech, alwaysOpen: examsAlwaysOpen, markWordsDue: (u, ids, d) => vocab.markDue(u, ids, d) });
 
   // ---------- daily 60-minute lesson (phase 2) ----------
   const daily = registerDaily(app, {

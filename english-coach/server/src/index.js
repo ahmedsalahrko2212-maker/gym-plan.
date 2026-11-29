@@ -26,6 +26,7 @@ const app = createApp({
   secureCookies: process.env.COOKIE_SECURE === 'true',
   // For demos/tests only: e.g. 0.01 makes the 60-minute lesson last 36 seconds.
   timeScale: Number(process.env.LESSON_TIME_SCALE) > 0 ? Number(process.env.LESSON_TIME_SCALE) : 1,
+  examsAlwaysOpen: process.env.EXAMS_ALWAYS_OPEN === '1', // demo only: take exams without waiting 7 / 30 days
   ai: createTutorAI(),                                            // ANTHROPIC_API_KEY, TUTOR_MODEL
   speech: createSpeech({ cacheDir: process.env.TTS_CACHE_DIR || path.join(VAR_DIR, 'tts-cache') }), // AZURE_SPEECH_KEY, AZURE_SPEECH_REGION
 });

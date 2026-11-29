@@ -14,7 +14,8 @@
     "test:daily": "node e2e/daily.e2e.mjs",
     "test:words": "node e2e/words.e2e.mjs",
     "test:videos": "node e2e/videos.e2e.mjs",
-    "test:tutor": "node e2e/tutor.e2e.mjs"
+    "test:tutor": "node e2e/tutor.e2e.mjs",
+    "test:exams": "node e2e/exams.e2e.mjs"
   },
   "engines": {
     "node": ">=22.5"

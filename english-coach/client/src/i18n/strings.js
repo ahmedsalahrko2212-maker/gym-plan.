@@ -1,3 +1,4 @@
+import { EXAMS_STR } from './examsStrings.js';
 import { TUTOR_STR } from './tutorStrings.js';
 import { VIDEOS_STR } from './videosStrings.js';
 import { WORDS_STR } from './wordsStrings.js';
@@ -29,6 +30,7 @@ export const STRINGS = {
       ai_unreachable: 'تعذر الوصول لخدمة الذكاء الاصطناعي', ai_failed: 'حدث خطأ في خدمة الذكاء الاصطناعي، حاول مرة أخرى', ai_refused: 'لم يستطع المدرس الرد على هذه الجملة، جرّب جملة أخرى', ai_bad_output: 'حدث خطأ في رد المدرس، حاول مرة أخرى',
       speech_not_configured: 'خدمة Azure Speech غير مفعّلة', speech_auth: 'مفتاح Azure Speech غير صحيح', speech_failed: 'تعذر التعرف على الصوت، حاول مرة أخرى', invalid_audio: 'التسجيل قصير جداً، حاول مرة أخرى',
       session_ended: 'هذه المحادثة انتهت', empty_turn: 'قل أو اكتب شيئاً أولاً',
+      exam_not_due: 'هذا الامتحان لم يحن موعده بعد', review_required: 'أكمل المراجعات المخصصة أولاً', exam_completed: 'هذا الامتحان انتهى', exam_not_found: 'الامتحان غير موجود',
       network: 'تعذر الاتصال بالخادم', generic: 'حدث خطأ، حاول مرة أخرى',
     },
     dash: {
@@ -63,6 +65,7 @@ export const STRINGS = {
     words: WORDS_STR.ar,
     videos: VIDEOS_STR.ar,
     tutor: TUTOR_STR.ar,
+    exams: EXAMS_STR.ar,
   },
   en: {
     appName: 'English Coach',
@@ -89,6 +92,7 @@ export const STRINGS = {
       ai_unreachable: "Can't reach the AI service", ai_failed: 'The AI service had an error, please try again', ai_refused: "The tutor couldn't answer that, try another sentence", ai_bad_output: 'The tutor reply had an error, please try again',
       speech_not_configured: 'Azure Speech is not set up', speech_auth: 'The Azure Speech key is invalid', speech_failed: "Couldn't recognise the audio, please try again", invalid_audio: 'The recording is too short, try again',
       session_ended: 'This conversation has ended', empty_turn: 'Say or type something first',
+      exam_not_due: "This exam isn't due yet", review_required: 'Finish your personal reviews first', exam_completed: 'This exam is finished', exam_not_found: 'Exam not found',
       network: "Can't reach the server", generic: 'Something went wrong, please try again',
     },
     dash: {
@@ -123,5 +127,6 @@ export const STRINGS = {
     words: WORDS_STR.en,
     videos: VIDEOS_STR.en,
     tutor: TUTOR_STR.en,
+    exams: EXAMS_STR.en,
   },
 };

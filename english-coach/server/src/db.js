@@ -181,6 +181,37 @@ CREATE TABLE IF NOT EXISTS tutor_turns (
   UNIQUE (session_id, idx)
 );
 
+-- Phase 6: exams
+CREATE TABLE IF NOT EXISTS exams (
+  id             INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id        INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  type           TEXT NOT NULL,                 -- weekly | monthly
+  status         TEXT NOT NULL DEFAULT 'in_progress',
+  created_date   TEXT NOT NULL,
+  completed_date TEXT,
+  stage_index    INTEGER NOT NULL,
+  items          TEXT NOT NULL,                 -- JSON, with answers (server only)
+  answers        TEXT NOT NULL DEFAULT '{}',
+  overall        INTEGER,
+  passed         INTEGER,
+  report         TEXT,
+  retake_of      INTEGER REFERENCES exams(id)
+);
+CREATE INDEX IF NOT EXISTS idx_exams_user ON exams (user_id, type);
+
+CREATE TABLE IF NOT EXISTS exam_reviews (
+  id             INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id        INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  exam_id        INTEGER NOT NULL REFERENCES exams(id) ON DELETE CASCADE,
+  skill          TEXT NOT NULL,
+  status         TEXT NOT NULL DEFAULT 'pending', -- pending | done
+  items          TEXT NOT NULL,
+  answers        TEXT NOT NULL DEFAULT '{}',
+  score          INTEGER,
+  created_date   TEXT NOT NULL,
+  completed_date TEXT
+);
+
 CREATE TABLE IF NOT EXISTS learned_words (
   user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   word       TEXT NOT NULL,

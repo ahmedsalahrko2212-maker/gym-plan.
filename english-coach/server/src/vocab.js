@@ -389,6 +389,11 @@ export function registerVocab(app, { db, auth, HttpError, tx, localDate }) {
       addCard(userId, wordId, 'video', today, { ...newCard(), due_date: today });
       return true;
     },
+    /** Words missed in an exam come back in today's review. */
+    markDue(userId, wordIds, today) {
+      const st = db.prepare('UPDATE user_words SET due_date = ? WHERE user_id = ? AND word_id = ? AND due_date > ?');
+      for (const id of wordIds) st.run(today, userId, id, today);
+    },
     /** Answers from the daily lesson's review activity also feed spaced repetition. */
     recordByEn(userId, en, correct, today) {
       const w = WORD_BY_EN.get(String(en).toLowerCase());
