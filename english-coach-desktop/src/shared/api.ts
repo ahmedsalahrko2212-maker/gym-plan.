@@ -1,3 +1,4 @@
+import type { ActivityKey, CourseOverview, Drafts, LessonState, PublicDay } from './course';
 /**
  * The contract between the UI (renderer) and the main process.
  * The renderer has NO Node.js access: everything goes through these typed IPC calls (see preload).
@@ -69,6 +70,7 @@ export interface HomeData {
   user: User; profile: Profile; placement: PlacementResult | null; path: LearningPath | null;
   stats: { wordsLearned: number; streak: number; totalDays: number; studiedToday: boolean };
   plan: { totalMinutes: number; items: PlanItem[] } | null;
+  daily: { courseDays: number; completedDays: number; finished: boolean; currentDay: number | null; status: string | null; percent: number; title: Bi | null } | null;
   today: string;
 }
 
@@ -94,6 +96,16 @@ export interface CoachApi {
     result(): Promise<Result<{ result: PlacementResult | null; path: LearningPath | null }>>;
   };
   home: { get(): Promise<Result<HomeData>> };
+  lessons: {
+    overview(): Promise<Result<CourseOverview>>;
+    open(day: number): Promise<Result<{ content: PublicDay; state: LessonState; drafts: Drafts }>>;
+    start(day: number, key: ActivityKey): Promise<Result<LessonState>>;
+    pause(day: number, key: ActivityKey): Promise<Result<LessonState>>;
+    heartbeat(day: number): Promise<Result<LessonState>>;
+    task(day: number, key: ActivityKey, result: unknown): Promise<Result<{ result: Record<string, unknown>; state: LessonState }>>;
+    saveDraft(day: number, key: ActivityKey, data: Record<string, unknown>): Promise<Result<true>>;
+    complete(day: number): Promise<Result<{ state: LessonState; overview: CourseOverview }>>;
+  };
   app: {
     info(): Promise<Result<AppInfo>>;
     openDataFolder(): Promise<Result<true>>;
@@ -128,6 +140,8 @@ export const CH = {
   placementBank: 'placement:bank', placementDraft: 'placement:draft', placementSaveDraft: 'placement:saveDraft',
   placementSubmit: 'placement:submit', placementResult: 'placement:result',
   homeGet: 'home:get',
+  lessonsOverview: 'lessons:overview', lessonsOpen: 'lessons:open', lessonsStart: 'lessons:start', lessonsPause: 'lessons:pause',
+  lessonsHeartbeat: 'lessons:heartbeat', lessonsTask: 'lessons:task', lessonsDraft: 'lessons:draft', lessonsComplete: 'lessons:complete',
 } as const;
 
 export const AZURE_REGIONS = ['eastus', 'westeurope', 'uaenorth', 'qatarcentral', 'northeurope', 'westus2', 'southeastasia'] as const;

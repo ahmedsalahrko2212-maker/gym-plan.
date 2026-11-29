@@ -1,3 +1,4 @@
+import { DAILY } from './daily';
 /** UI text. Arabic is the default (RTL); English is available from the sidebar or Settings. */
 const ar = {
   appName: 'مدرب الإنجليزي',
@@ -52,6 +53,7 @@ const ar = {
     data: 'البيانات وحول البرنامج', dataDir: 'مجلد البيانات', openFolder: 'افتح المجلد', version: 'الإصدار', dbFile: 'ملف قاعدة البيانات',
     autosave: 'الحفظ التلقائي: كل إعداد وكل تقدم يُحفظ فوراً في قاعدة البيانات المحلية — لا يوجد زر «حفظ» للتقدم.',
   },
+  daily: DAILY.ar,
   auth: {
     login: 'تسجيل الدخول', register: 'حساب جديد', name: 'الاسم', email: 'البريد الإلكتروني', password: 'كلمة المرور',
     passwordHint: '8 أحرف على الأقل', submitLogin: 'دخول', submitRegister: 'إنشاء الحساب', remember: 'تذكرني على هذا الجهاز',
@@ -67,6 +69,7 @@ const ar = {
     level: 'مستواك الحالي', stage: 'المرحلة الحالية', words: 'كلمات تعلمتها', streak: 'أيام الالتزام المتتالية', totalDays: 'إجمالي أيام المذاكرة', progress: 'التقدم نحو الطلاقة',
     lessonOf: 'الدرس {n} من {t}', todayPlan: 'خطة اليوم', planTotal: '{m} دقيقة حسب وقتك اليومي', planEdit: 'غيّر وقتك اليومي',
     planNote: 'الدروس التفاعلية لكل جزء تُفتح في المرحلة 2؛ هذه خطتك اليومية المحسوبة من وقتك.',
+    planNote2: 'كل جزء يفتح درس اليوم. الدرس الكامل 60 دقيقة بمؤقت لكل نشاط ويُحفظ تلقائياً.', startLesson: 'ابدأ درس اليوم', doneToday: 'أكملت درس اليوم ✓',
     planItems: { listening: 'الاستماع', vocabulary: 'تعلّم كلمات جديدة', video: 'فيديو وترجمة', conversation: 'محادثة وتحدث', review: 'مراجعة', quiz: 'اختبار قصير' },
     soon: 'المرحلة {n}', min: 'د', roadmap: 'مسار التعلم', retake: 'أعد اختبار المستوى',
     status: { skipped: 'تجاوزتها بالاختبار', done: 'مكتملة', current: 'الحالية', locked: 'لاحقاً' },
@@ -99,6 +102,9 @@ const ar = {
     email_taken: 'هذا البريد مسجل بالفعل على هذا الجهاز', invalid_credentials: 'البريد أو كلمة المرور غير صحيحة', too_many_attempts: 'محاولات كثيرة، انتظر 5 دقائق ثم حاول مرة أخرى',
     wrong_password: 'كلمة المرور غير صحيحة', unauthorized: 'سجّل الدخول أولاً', invalid_profile: 'قيمة غير صحيحة', invalid_minutes: 'الوقت اليومي يجب أن يكون بين 10 و240 دقيقة',
     invalid_answers: 'إجابات غير صحيحة',
+    placement_required: 'أكمل اختبار تحديد المستوى أولاً', day_locked: 'هذا اليوم مغلق بعد', come_back_tomorrow: 'الدرس التالي يُفتح غداً', day_not_found: 'اليوم غير موجود',
+    day_already_completed: 'هذا الدرس مكتمل', previous_activity_not_done: 'أنهِ النشاط السابق أولاً', activities_not_done: 'لا يمكن تسجيل الدرس قبل إنهاء كل الأنشطة',
+    task_incomplete: 'أكمل المهمة أولاً', activity_not_started: 'ابدأ النشاط أولاً', task_already_done: 'أنهيت هذه المهمة بالفعل', activity_not_found: 'نشاط غير معروف', invalid_draft: 'تعذر حفظ التقدم',
   },
   units: { kb: 'ك.ب', mb: 'م.ب' },
 };
@@ -158,6 +164,7 @@ const en: Shape = {
     data: 'Data & about', dataDir: 'Data folder', openFolder: 'Open folder', version: 'Version', dbFile: 'Database file',
     autosave: 'Auto-save: every setting and all progress is saved immediately in the local database — there is no “save” button for progress.',
   },
+  daily: DAILY.en,
   auth: {
     login: 'Log in', register: 'New account', name: 'Name', email: 'Email', password: 'Password',
     passwordHint: 'At least 8 characters', submitLogin: 'Log in', submitRegister: 'Create account', remember: 'Remember me on this computer',
@@ -173,6 +180,7 @@ const en: Shape = {
     level: 'Your level', stage: 'Current stage', words: 'Words learned', streak: 'Day streak', totalDays: 'Total study days', progress: 'Progress to fluency',
     lessonOf: 'Lesson {n} of {t}', todayPlan: 'Today’s plan', planTotal: '{m} minutes, based on your daily time', planEdit: 'Change your daily time',
     planNote: 'The interactive lesson for each part opens in phase 2; this is your daily plan calculated from your time.',
+    planNote2: 'Each part opens today’s lesson. The full lesson is 60 minutes with a timer per activity, saved automatically.', startLesson: 'Start today’s lesson', doneToday: 'Today’s lesson done ✓',
     planItems: { listening: 'Listening', vocabulary: 'Learn new words', video: 'Video & translation', conversation: 'Conversation & speaking', review: 'Review', quiz: 'Short quiz' },
     soon: 'Phase {n}', min: 'min', roadmap: 'Learning path', retake: 'Retake the placement test',
     status: { skipped: 'Skipped by the test', done: 'Completed', current: 'Current', locked: 'Later' },
@@ -205,6 +213,9 @@ const en: Shape = {
     email_taken: 'This email is already registered on this computer', invalid_credentials: 'Wrong email or password', too_many_attempts: 'Too many attempts — wait 5 minutes and try again',
     wrong_password: 'Wrong password', unauthorized: 'Please log in first', invalid_profile: 'Invalid value', invalid_minutes: 'Daily time must be 10–240 minutes',
     invalid_answers: 'Invalid answers',
+    placement_required: 'Please take the placement test first', day_locked: 'This day is locked', come_back_tomorrow: 'The next lesson opens tomorrow', day_not_found: 'Day not found',
+    day_already_completed: 'This lesson is complete', previous_activity_not_done: 'Finish the previous activity first', activities_not_done: 'You can’t complete the lesson before finishing every activity',
+    task_incomplete: 'Finish the task first', activity_not_started: 'Start the activity first', task_already_done: 'This task is already done', activity_not_found: 'Unknown activity', invalid_draft: 'Could not save progress',
   },
   units: { kb: 'KB', mb: 'MB' },
 };

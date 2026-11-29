@@ -52,11 +52,11 @@ try {
   assert.equal(await win.getAttribute('html', 'dir'), 'rtl');
   assert.equal(await win.getAttribute('html', 'lang'), 'ar');
   assert.equal(await win.locator('.side-link').count(), 9);
-  assert.equal(await win.locator('a.side-link').count(), 2, 'only built sections are links (home, settings)');
-  assert.equal(await win.locator('.side-link.locked').count(), 7);
+  assert.equal(await win.locator('a.side-link').count(), 3, 'only built sections are links (home, lessons, settings)');
+  assert.equal(await win.locator('.side-link.locked').count(), 6);
   const keys = await win.evaluate(() => Object.keys(window.coach).sort());
   assert.match(await win.innerText('[data-testid=nav-tutor]'), /المرحلة 5/);
-  log(`window opens from app:// (min 1024×640), Arabic RTL; sidebar: 2 working sections + 7 locked with their phase`);
+  log(`window opens from app:// (min 1024×640), Arabic RTL; sidebar: built sections are links, the rest locked with their phase`);
 
   // ---- security of the UI process ----
   const sec = await win.evaluate(() => ({
@@ -72,10 +72,10 @@ try {
   assert.ok(keys.includes('auth') && keys.includes('placement'));
   await win.click('[data-testid=nav-settings]');
   await win.waitForSelector('[data-testid=readiness]');
-  assert.match(await win.innerText('[data-testid=check-db]'), /تعمل — الإصدار 2/);
+  assert.match(await win.innerText('[data-testid=check-db]'), /تعمل — الإصدار 3/);
   assert.match(await win.innerText('[data-testid=check-claude]'), /غير مضاف/);
   await win.screenshot({ path: path.join(shots, '00-home-ar.png') });
-  log('settings: real readiness checks (database v2, microphone, English voice, keys)');
+  log('settings: real readiness checks (database v3, microphone, English voice, keys)');
 
   // ---- settings: microphone test with the (fake) system microphone ----
   await win.click('[data-testid=nav-settings]');

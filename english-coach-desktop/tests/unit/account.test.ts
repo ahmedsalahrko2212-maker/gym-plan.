@@ -96,7 +96,7 @@ test('home: plan follows daily time, streak from study days, data separated per 
   const h = acc.home(a);
   assert.equal(h.plan!.items.length, 6);
   assert.ok(h.plan!.totalMinutes >= 30 && h.plan!.totalMinutes <= 40);
-  assert.ok(h.plan!.items.every((i) => !i.available && i.phase === 2));
+  assert.ok(h.plan!.items.every((i) => i.available && i.phase === 2), 'lessons exist since phase 2');
   assert.equal(dailyPlan(60).totalMinutes, 60);
   // streak: today and the 2 days before
   const today = localDate();

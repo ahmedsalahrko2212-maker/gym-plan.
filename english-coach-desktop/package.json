@@ -1,7 +1,7 @@
 {
   "name": "english-coach-desktop",
   "productName": "English Coach",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "مدرب الإنجليزي — برنامج سطح مكتب لتعلم الإنجليزية للناطقين بالعربية",
   "author": "English Coach",
@@ -14,11 +14,12 @@
     "start": "npm run build && electron .",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.node.json --noEmit",
     "test": "node scripts/build-tests.mjs && node --disable-warning=ExperimentalWarning --test \"dist-test/*.test.cjs\"",
-    "test:e2e": "node tests/e2e/shell.e2e.mjs && node tests/e2e/account.e2e.mjs",
+    "test:e2e": "node tests/e2e/shell.e2e.mjs && node tests/e2e/account.e2e.mjs && node tests/e2e/lessons.e2e.mjs",
     "dist:win": "npm run build && electron-builder --win nsis --x64",
     "dist:win:portable": "npm run build && electron-builder --win portable --x64",
     "dist:mac": "npm run build && electron-builder --mac",
-    "test:account": "node tests/e2e/account.e2e.mjs"
+    "test:account": "node tests/e2e/account.e2e.mjs",
+    "test:lessons": "node tests/e2e/lessons.e2e.mjs"
   },
   "engines": {
     "node": ">=22.5"

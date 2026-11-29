@@ -56,7 +56,8 @@ export default function HomePage() {
             <h2 data-testid="current-stage">{pick(stage.title)}</h2>
             <p className="muted">{pick(stage.description)}</p>
             <div className="bar"><span style={{ inlineSize: `${(path.stageProgress.done / path.stageProgress.total) * 100}%` }} /></div>
-            <small className="muted">{t('dash.lessonOf', { n: path.stageProgress.done + 1, t: path.stageProgress.total })}</small>
+            <small className="muted">{t('dash.lessonOf', { n: Math.min(path.stageProgress.done + 1, path.stageProgress.total), t: path.stageProgress.total })}</small>
+            <TodayBox daily={data.daily} />
           </div>
           <ProgressRing value={path.progressPercent} label={t('dash.progress')} text={`${fmt(path.progressPercent)}%`} />
         </section>
@@ -75,16 +76,22 @@ export default function HomePage() {
             <span className="muted small">{t('dash.planTotal', { m: plan.totalMinutes })} · <Link to="/settings" className="link">{t('dash.planEdit')}</Link></span>
           </div>
           <ol className="plan">
-            {plan.items.map((it) => (
-              <li key={it.key} className={`plan-item ${it.available ? '' : 'locked'}`} data-testid={`plan-${it.key}`}>
+            {plan.items.map((it) => {
+              const inner = (<>
                 <span className="plan-icon"><Icon name={PLAN_ICON[it.key]} size={18} /></span>
                 <strong>{t(`dash.planItems.${it.key}`)}</strong>
                 <span className="plan-min" dir="ltr">{fmt(it.minutes)} {t('dash.min')}</span>
                 {!it.available && <span className="phase-tag"><Icon name="lock" size={12} /> {t('dash.soon', { n: it.phase })}</span>}
-              </li>
-            ))}
+              </>);
+              const lessonOpen = it.available && data.daily?.currentDay && ['available', 'in_progress'].includes(data.daily.status ?? '');
+              return (
+                <li key={it.key} data-testid={`plan-${it.key}`}>
+                  {lessonOpen ? <Link to={`/lessons/${data.daily!.currentDay}`} className="plan-item link-item">{inner}</Link> : <div className={`plan-item ${it.available ? '' : 'locked'}`}>{inner}</div>}
+                </li>
+              );
+            })}
           </ol>
-          <p className="hint">{t('dash.planNote')}</p>
+          <p className="hint">{t('dash.planNote2')}</p>
         </section>
       )}
 
@@ -114,6 +121,27 @@ function Stat({ icon, tone, label, value, sub, testid }: { icon: IconName; tone:
     <div className={`card stat tone-${tone}`} data-testid={testid}>
       <span className="stat-icon"><Icon name={icon} /></span>
       <div><div className="stat-label">{label}</div><div className="stat-value">{value}</div>{sub && <div className="muted small">{sub}</div>}</div>
+    </div>
+  );
+}
+
+function TodayBox({ daily }: { daily: HomeData['daily'] }) {
+  const { t, lang, fmt } = useApp();
+  if (!daily) return null;
+  if (daily.finished) {
+    return (<div className="today-box" data-testid="today-box"><strong>{t('daily.msg.courseFinished')}</strong>
+      <Link to="/lessons" className="btn btn-ghost" data-testid="start-lesson">{t('daily.msg.backToCourse')}</Link></div>);
+  }
+  const st = daily.status;
+  const label = st === 'in_progress' ? `${t('daily.continue')} · ${fmt(daily.percent)}%` : st === 'tomorrow' ? t('dash.doneToday') : t('dash.startLesson');
+  return (
+    <div className="today-box" data-testid="today-box">
+      <div className="row"><span className="tag tag-next">{t('daily.dayOf', { n: daily.currentDay ?? 0, t: daily.courseDays })}</span><strong>{daily.title?.[lang]}</strong></div>
+      <div className="bar"><span style={{ inlineSize: `${st === 'tomorrow' ? 100 : daily.percent}%` }} /></div>
+      <small className="muted" data-testid="today-percent">{t('daily.dailyProgress')}: {fmt(st === 'tomorrow' ? 100 : daily.percent)}%</small>
+      {st === 'tomorrow'
+        ? <p className="muted small">{t('daily.msg.tomorrow')}</p>
+        : <Link to={`/lessons/${daily.currentDay}`} className="btn btn-primary btn-lg" data-testid="start-lesson"><Icon name="play" size={18} /> {label}</Link>}
     </div>
   );
 }

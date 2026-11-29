@@ -85,6 +85,56 @@ export const MIGRATIONS: { version: number; name: string; sql: string }[] = [
         PRIMARY KEY (user_id, study_date)
       );`,
   },
+  {
+    version: 3,
+    name: 'phase 2: daily 60-minute lessons',
+    sql: `
+      CREATE TABLE daily_sessions (
+        user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        day_no       INTEGER NOT NULL,
+        status       TEXT NOT NULL DEFAULT 'in_progress',   -- in_progress | completed
+        started_at   INTEGER NOT NULL,
+        completed_at INTEGER,
+        study_date   TEXT,
+        PRIMARY KEY (user_id, day_no)
+      );
+      CREATE TABLE daily_activities (
+        user_id       INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        day_no        INTEGER NOT NULL,
+        activity_key  TEXT NOT NULL,
+        elapsed_ms    INTEGER NOT NULL DEFAULT 0,
+        running_since INTEGER,          -- ms epoch while the timer runs
+        last_beat     INTEGER,          -- last heartbeat from the open window
+        task_done     INTEGER NOT NULL DEFAULT 0,
+        result        TEXT,
+        PRIMARY KEY (user_id, day_no, activity_key)
+      );
+      -- in-activity progress (answers chosen, cards opened, conversation turn…), saved as you go
+      CREATE TABLE daily_drafts (
+        user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        day_no       INTEGER NOT NULL,
+        activity_key TEXT NOT NULL,
+        data         TEXT NOT NULL,
+        updated_at   TEXT NOT NULL DEFAULT (datetime('now')),
+        PRIMARY KEY (user_id, day_no, activity_key)
+      );
+      CREATE TABLE lesson_completions (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        stage_index INTEGER NOT NULL,
+        lesson_no   INTEGER NOT NULL,
+        day_no      INTEGER NOT NULL,
+        study_date  TEXT NOT NULL,
+        minutes     INTEGER NOT NULL,
+        created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+      CREATE TABLE learned_words (
+        user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        word       TEXT NOT NULL,
+        learned_at TEXT NOT NULL DEFAULT (datetime('now')),
+        PRIMARY KEY (user_id, word)
+      );`,
+  },
 ];
 
 export function openDb(file: string): DB {

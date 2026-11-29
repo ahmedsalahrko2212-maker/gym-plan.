@@ -11,7 +11,8 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { openDb, schemaVersion, type DB } from './db';
 import { createStore, AppError, type Store } from './store';
-import { createAccounts, type Accounts } from './account';
+import { createAccounts, localDate, type Accounts } from './account';
+import { createDaily, type Daily } from './daily';
 import { CH, type AppInfo, type Result } from '../shared/api';
 
 // Tests can isolate their data folder; must happen before 'ready'.
@@ -35,6 +36,7 @@ const CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inl
 let db: DB;
 let store: Store;
 let accounts: Accounts;
+let daily: Daily;
 let currentUserId: number | null = null;
 let win: BrowserWindow | null = null;
 
@@ -50,7 +52,17 @@ if (!app.requestSingleInstanceLock()) {
 function start() {
   db = openDb(path.join(app.getPath('userData'), 'english-coach.db'));
   store = createStore(db, safeStorage);
-  accounts = createAccounts(db);
+  // Tests only (never in the installed program): speed up lesson timers / move the clock forward by N days.
+  const testMode = !app.isPackaged;
+  const timeScale = testMode && Number(process.env.EC_LESSON_TIME_SCALE) > 0 ? Number(process.env.EC_LESSON_TIME_SCALE) : 1;
+  const offsetMs = testMode && process.env.EC_CLOCK_OFFSET_DAYS ? Number(process.env.EC_CLOCK_OFFSET_DAYS) * 86_400_000 : 0;
+  const now = () => Date.now() + offsetMs;
+  accounts = createAccounts(db, { now: () => new Date(now()) });
+  daily = createDaily(db, {
+    now, today: () => localDate(new Date(now())), timeScale,
+    hasPath: (u) => accounts.hasPath(u),
+    onLessonComplete: (u, d, today, minutes, words) => accounts.recordLesson(u, d, today, minutes, words),
+  });
   currentUserId = accounts.resumeFromToken(store.kv.get('session')); // "remember me" from last time
   serveRenderer();
   lockDownSessions();
@@ -175,7 +187,7 @@ function registerIpc() {
   handle(CH.authCurrent, () => (currentUserId == null ? null : accounts.session(currentUserId)));
   handle(CH.authRegister, (input) => signIn(accounts.register(input), (input as { remember?: unknown })?.remember));
   handle(CH.authLogin, (input) => signIn(accounts.login(input), (input as { remember?: unknown })?.remember));
-  handle(CH.authLogout, () => { accounts.forgetToken(store.kv.get('session')); store.kv.del('session'); currentUserId = null; return true as const; });
+  handle(CH.authLogout, () => { if (currentUserId != null) daily.pauseAll(currentUserId); accounts.forgetToken(store.kv.get('session')); store.kv.del('session'); currentUserId = null; return true as const; });
   handle(CH.authPassword, (cur, next) => {
     accounts.changePassword(me(), cur, next);
     if (store.kv.get('session')) store.kv.set('session', accounts.createRememberToken(me())); // keep this computer remembered
@@ -188,7 +200,20 @@ function registerIpc() {
   handle(CH.placementSaveDraft, (d) => { accounts.saveDraft(me(), d); return true as const; });
   handle(CH.placementSubmit, (answers) => accounts.submitPlacement(me(), answers));
   handle(CH.placementResult, () => accounts.placementResult(me()));
-  handle(CH.homeGet, () => accounts.home(me()));
+  handle(CH.homeGet, () => accounts.home(me(), daily.summary(me())));
+  // ---------- phase 2: daily lessons ----------
+  const dayNo = (d: unknown) => { if (!Number.isInteger(d)) throw new AppError('day_not_found'); return d as number; };
+  handle(CH.lessonsOverview, () => daily.overview(me()));
+  handle(CH.lessonsOpen, (d) => daily.open(me(), dayNo(d)));
+  handle(CH.lessonsStart, (d, k) => daily.start(me(), dayNo(d), k));
+  handle(CH.lessonsPause, (d, k) => daily.pause(me(), dayNo(d), k));
+  handle(CH.lessonsHeartbeat, (d) => daily.heartbeat(me(), dayNo(d)));
+  handle(CH.lessonsTask, (d, k, r) => daily.task(me(), dayNo(d), k, r));
+  handle(CH.lessonsDraft, (d, k, data) => { daily.saveDraft(me(), dayNo(d), k, data); return true as const; });
+  handle(CH.lessonsComplete, (d) => daily.complete(me(), dayNo(d)));
 }
 
-app.on('before-quit', () => { try { db?.close(); } catch { /* already closed */ } });
+app.on('before-quit', () => {
+  try { if (currentUserId != null) daily?.pauseAll(currentUserId); } catch { /* ignore */ } // closing the program pauses the lesson timer
+  try { db?.close(); } catch { /* already closed */ }
+});

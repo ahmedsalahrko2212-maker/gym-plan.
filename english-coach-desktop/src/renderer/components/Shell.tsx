@@ -18,7 +18,7 @@ const NAV: { key: string; to: string; icon: IconName; phase: number }[] = [
   { key: 'progress', to: '/progress', icon: 'chart', phase: 6 },
   { key: 'career', to: '/career', icon: 'briefcase', phase: 7 },
 ];
-export const BUILT_PHASE = 1;
+export const BUILT_PHASE = 2;
 
 export default function Shell({ children }: { children: ReactNode }) {
   const { t, settings, update, saveState } = useApp();
@@ -32,7 +32,7 @@ export default function Shell({ children }: { children: ReactNode }) {
         </div>
         <nav className="side-nav" aria-label="main">
           {NAV.map((n) => (n.phase <= BUILT_PHASE ? (
-            <NavLink key={n.key} to={n.to} end className="side-link" data-testid={`nav-${n.key}`}>
+            <NavLink key={n.key} to={n.to} end={n.to === '/'} className="side-link" data-testid={`nav-${n.key}`}>
               <Icon name={n.icon} /><span>{t(`nav.${n.key}`)}</span>
             </NavLink>
           ) : (

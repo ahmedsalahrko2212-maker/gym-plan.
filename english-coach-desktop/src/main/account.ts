@@ -46,7 +46,7 @@ const PLAN_BASE: { key: PlanItem['key']; minutes: number; phase: number }[] = [
   { key: 'listening', minutes: 10, phase: 2 }, { key: 'vocabulary', minutes: 10, phase: 2 }, { key: 'video', minutes: 10, phase: 2 },
   { key: 'conversation', minutes: 20, phase: 2 }, { key: 'review', minutes: 5, phase: 2 }, { key: 'quiz', minutes: 5, phase: 2 },
 ];
-export const BUILT_PHASE = 1;
+export const BUILT_PHASE = 2;
 
 export function dailyPlan(dailyMinutes: number): { totalMinutes: number; items: PlanItem[] } {
   const scale = dailyMinutes / 60;
@@ -76,6 +76,8 @@ export function createAccounts(db: DB, opts: { now?: () => Date } = {}) {
       ON CONFLICT(user_id) DO UPDATE SET answers = excluded.answers, idx = excluded.idx, updated_at = datetime('now')`),
     delDraft: db.prepare('DELETE FROM placement_drafts WHERE user_id = ?'),
     studyDates: db.prepare('SELECT study_date FROM study_days WHERE user_id = ? ORDER BY study_date DESC'),
+    stageDone: db.prepare('SELECT COUNT(*) AS n FROM lesson_completions WHERE user_id = ? AND stage_index = ?'),
+    wordCount: db.prepare('SELECT COUNT(*) AS n FROM learned_words WHERE user_id = ?'),
   };
 
   // ---------- brute-force protection (per email, in memory) ----------
@@ -199,7 +201,7 @@ export function createAccounts(db: DB, opts: { now?: () => Date } = {}) {
     const idx = Number(p.current_stage_index);
     const start = Number(p.start_stage_index);
     const stage = STAGES[idx];
-    const doneInStage = 0; // lessons arrive in phase 2
+    const doneInStage = Math.min(STAGES[idx].lessons, Number((q.stageDone.get(userId, idx) as { n: number }).n));
     const before = STAGES.slice(0, idx).reduce((n, s) => n + s.lessons, 0);
     const level = p.level as Level;
     return {
@@ -267,13 +269,25 @@ export function createAccounts(db: DB, opts: { now?: () => Date } = {}) {
     return { streak, totalDays: dates.length, studiedToday: set.has(today) };
   }
 
-  function home(userId: number): HomeData {
+  /** Bookkeeping when a daily lesson is completed: lesson count in the current stage, study day, learned words. */
+  function recordLesson(userId: number, dayNo: number, today: string, minutes: number, words: string[]) {
+    const p = q.path.get(userId) as Row;
+    const idx = Number(p.current_stage_index);
+    const n = Number((q.stageDone.get(userId, idx) as { n: number }).n);
+    db.prepare('INSERT INTO lesson_completions (user_id, stage_index, lesson_no, day_no, study_date, minutes) VALUES (?, ?, ?, ?, ?, ?)').run(userId, idx, n + 1, dayNo, today, minutes);
+    db.prepare(`INSERT INTO study_days (user_id, study_date, minutes) VALUES (?, ?, ?)
+      ON CONFLICT(user_id, study_date) DO UPDATE SET minutes = minutes + excluded.minutes`).run(userId, today, minutes);
+    const ins = db.prepare('INSERT OR IGNORE INTO learned_words (user_id, word) VALUES (?, ?)');
+    for (const w of words) ins.run(userId, w.toLowerCase());
+  }
+
+  function home(userId: number, daily: HomeData['daily'] = null): HomeData {
     const s = session(userId);
     const today = localDate(now());
     const path = pathDto(userId);
     return {
-      user: s.user, profile: s.profile, placement: resultDto(q.latestResult.get(userId) as Row | undefined), path,
-      stats: { wordsLearned: 0, ...streakInfo(userId, today) },
+      user: s.user, profile: s.profile, placement: resultDto(q.latestResult.get(userId) as Row | undefined), path, daily,
+      stats: { wordsLearned: Number((q.wordCount.get(userId) as { n: number }).n), ...streakInfo(userId, today) },
       plan: path ? dailyPlan(s.profile.dailyMinutes) : null,
       today,
     };
@@ -281,7 +295,7 @@ export function createAccounts(db: DB, opts: { now?: () => Date } = {}) {
 
   return {
     register, login, session, createRememberToken, resumeFromToken, forgetToken, changePassword, deleteAccount, updateProfile,
-    bank, getDraft, saveDraft, submitPlacement, placementResult, home,
+    bank, getDraft, saveDraft, submitPlacement, placementResult, home, recordLesson, hasPath: (id: number) => Boolean(q.path.get(id)),
   };
 }
 

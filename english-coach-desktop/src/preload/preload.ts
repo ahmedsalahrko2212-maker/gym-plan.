@@ -25,6 +25,16 @@ const api: CoachApi = {
     result: () => call(CH.placementResult),
   },
   home: { get: () => call(CH.homeGet) },
+  lessons: {
+    overview: () => call(CH.lessonsOverview),
+    open: (day) => call(CH.lessonsOpen, day),
+    start: (day, key) => call(CH.lessonsStart, day, key),
+    pause: (day, key) => call(CH.lessonsPause, day, key),
+    heartbeat: (day) => call(CH.lessonsHeartbeat, day),
+    task: (day, key, result) => call(CH.lessonsTask, day, key, result),
+    saveDraft: (day, key, data) => call(CH.lessonsDraft, day, key, data),
+    complete: (day) => call(CH.lessonsComplete, day),
+  },
   app: {
     info: () => call(CH.appInfo),
     openDataFolder: () => call(CH.openDataFolder),
