@@ -1,0 +1,48 @@
+export const VIDEOS_STR = {
+  ar: {
+    nav: 'الفيديوهات', dashText: 'أكملت {c} من {t} فيديو', open: 'افتح الفيديوهات',
+    title: 'تعلّم بالفيديو', subtitle: 'مقاطع حقيقية قصيرة مع ترجمة إنجليزية وعربية. شاهد، كرر الجمل، ثم اختبر فهمك.',
+    recommended: 'مناسب لمستواك', sentences: '{n} جمل', questions: '{n} أسئلة',
+    sourceNote: 'كل المقاطع من Wikimedia Commons وبرخص حرة (ملكية عامة أو Creative Commons)، وتُعرض داخل البرنامج مباشرة (تحتاج اتصالاً بالإنترنت).',
+    levelNames: { beginner: 'مبتدئ', elementary: 'مبتدئ متقدم', intermediate: 'متوسط', advanced: 'متقدم' },
+    back: 'كل الفيديوهات', keywords: 'الكلمات المهمة', howTo: 'طريقة الاستفادة',
+    howToSteps: [
+      'شاهد مرة أولى مع الترجمتين.',
+      'أخفِ الترجمة العربية وشاهد مرة ثانية.',
+      'كرر كل جملة (↻) وقلها بصوت عالٍ، واستخدم ∞ لتكرار جملة صعبة.',
+      'خفّض السرعة إلى 0.75× إذا كان الكلام سريعاً.',
+      'اضغط على الكلمات الملونة لمعرفة معناها وإضافتها لدفترك.',
+      'لوحة المفاتيح: المسافة تشغيل/إيقاف، ← → خمس ثوانٍ، R لإعادة الجملة الحالية.',
+    ],
+    quizTitle: 'أسئلة الفهم', watchFirst: 'شاهد الفيديو حتى النهاية لفتح الأسئلة.', submit: 'تحقق من إجاباتي',
+    score: 'إجاباتك الصحيحة: {s} من {t}', bestScore: 'أفضل نتيجة سابقة: {s} من {t}', retry: 'أعد المحاولة', hearAgain: 'اسمع الجملة مرة أخرى',
+    source: 'المصدر', addToNotebook: 'أضف لدفتر الكلمات', addedToNotebook: 'أُضيفت لدفترك ✓', alreadyInNotebook: 'موجودة في دفترك ✓',
+    player: {
+      speed: 'السرعة', subsEn: 'الترجمة الإنجليزية', subsAr: 'الترجمة العربية', repeat: 'أعد هذه الجملة', loop: 'كرر الجملة باستمرار',
+      say: 'اسمع نطق الجملة', error: 'تعذر تشغيل الفيديو. تأكد من الاتصال بالإنترنت ثم اضغط «أعد المحاولة».', reload: 'أعد المحاولة',
+    },
+  },
+  en: {
+    nav: 'Videos', dashText: 'Completed {c} of {t} videos', open: 'Open videos',
+    title: 'Learn with video', subtitle: 'Short real clips with English and Arabic subtitles. Watch, repeat sentences, then check your understanding.',
+    recommended: 'Your level', sentences: '{n} sentences', questions: '{n} questions',
+    sourceNote: 'All clips come from Wikimedia Commons under free licences (public domain or Creative Commons) and play right inside the program (internet connection needed).',
+    levelNames: { beginner: 'Beginner', elementary: 'Elementary', intermediate: 'Intermediate', advanced: 'Advanced' },
+    back: 'All videos', keywords: 'Key words', howTo: 'How to use it',
+    howToSteps: [
+      'Watch once with both subtitles.',
+      'Hide the Arabic subtitles and watch again.',
+      'Repeat each sentence (↻) and say it out loud; use ∞ to loop a hard one.',
+      'Slow down to 0.75× if the speech is fast.',
+      'Click the coloured words to see their meaning and add them to your notebook.',
+      'Keyboard: Space play/pause, ← → 5 seconds, R repeats the current sentence.',
+    ],
+    quizTitle: 'Comprehension questions', watchFirst: 'Watch the video to the end to unlock the questions.', submit: 'Check my answers',
+    score: 'Correct answers: {s} of {t}', bestScore: 'Best previous score: {s} of {t}', retry: 'Try again', hearAgain: 'Hear the sentence again',
+    source: 'Source', addToNotebook: 'Add to word notebook', addedToNotebook: 'Added to your notebook ✓', alreadyInNotebook: 'Already in your notebook ✓',
+    player: {
+      speed: 'Speed', subsEn: 'English subtitles', subsAr: 'Arabic subtitles', repeat: 'Repeat this sentence', loop: 'Loop this sentence',
+      say: 'Hear the sentence pronounced', error: "The video couldn't play. Check your internet connection, then press “Try again”.", reload: 'Try again',
+    },
+  },
+};

@@ -1,0 +1,60 @@
+# Packaging for Windows (now) and macOS (prepared). Run: npm run dist:win
+appId: com.englishcoach.desktop
+productName: English Coach
+copyright: English Coach
+directories:
+  output: release
+  buildResources: build
+files:
+  - dist/main/**
+  - dist/preload/**
+  - dist/renderer/**
+  - build/icon.png
+  - package.json
+asar: true
+compression: normal
+# Hardening of the packaged program (Electron fuses): it can't be run as plain Node.js, ignores NODE_OPTIONS and
+# --inspect debugger flags, and only loads its own code from the app.asar, whose integrity is checked at start.
+electronFuses:
+  runAsNode: false
+  enableCookieEncryption: true
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+
+win:
+  icon: build/icon.png
+  target:
+    - target: nsis
+      arch: [x64]
+  artifactName: English-Coach-Setup-${version}.${ext}
+  # code signing: set CSC_LINK / CSC_KEY_PASSWORD in CI when a certificate is available (removes the SmartScreen warning)
+
+nsis:
+  oneClick: false                     # a normal installer: choose folder, per-user, no admin needed
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  shortcutName: English Coach
+  uninstallDisplayName: English Coach
+  deleteAppDataOnUninstall: false     # keep the learner's progress if they reinstall
+  installerLanguages: [ar_SA, en_US]
+  language: '1025'
+  multiLanguageInstaller: true
+
+portable:
+  artifactName: English-Coach-Portable-${version}.${ext}
+
+mac:
+  icon: build/icon.png
+  category: public.app-category.education
+  target:
+    - target: dmg
+      arch: [x64, arm64]
+  hardenedRuntime: true
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.plist
+  extendInfo:
+    NSMicrophoneUsageDescription: English Coach uses the microphone for speaking practice and pronunciation feedback.
