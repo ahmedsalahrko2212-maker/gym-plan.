@@ -1,3 +1,4 @@
+import type { TutorModel, TutorSession, TutorStatus, Minutes, TutorTurn, TutorUsage, PronScores } from './tutor';
 import type { ActivityKey, CourseOverview, Drafts, LessonState, PublicDay } from './course';
 import type { VideoDetail, VideoLibrary, VideoProgress, VideoQuizResult } from './videos';
 import type { Card, NotebookResult, Question, ReviewAnswer, SetDto, SetResult, VocabSummary, WordDto } from './words';
@@ -14,9 +15,10 @@ export interface Settings {
   theme: Theme;
   microphoneId: string; // '' = system default
   speechRate: number;   // 0.6 – 1.2, used for English voice playback
+  tutorModel: TutorModel; // Claude model for the AI tutor (price / quality)
 }
 
-export const DEFAULT_SETTINGS: Settings = { language: 'ar', theme: 'system', microphoneId: '', speechRate: 0.9 };
+export const DEFAULT_SETTINGS: Settings = { language: 'ar', theme: 'system', microphoneId: '', speechRate: 0.9, tutorModel: 'claude-opus-5-5' };
 
 /** External services the app can use. Keys are stored encrypted by the OS (Windows DPAPI / macOS Keychain). */
 export type SecretName = 'anthropicApiKey' | 'azureSpeechKey';
@@ -73,6 +75,7 @@ export interface HomeData {
   stats: { wordsLearned: number; streak: number; totalDays: number; studiedToday: boolean };
   plan: { totalMinutes: number; items: PlanItem[] } | null;
   videos: { watched: number; completed: number; total: number } | null;
+  tutor: { minutesToday: number; minutesGoal: number; ai: boolean } | null;
   words: { learned: number; dueToday: number; forgotten: number; mastered: number; todaySet: VocabSummary['todaySet'] } | null;
   daily: { courseDays: number; completedDays: number; finished: boolean; currentDay: number | null; status: string | null; percent: number; title: Bi | null } | null;
   today: string;
@@ -121,6 +124,17 @@ export interface CoachApi {
     quiz(id: string, answers: number[]): Promise<Result<{ result: VideoQuizResult; progress: VideoProgress }>>;
     keyword(id: string, en: string): Promise<Result<{ added: boolean; wordId: string }>>;
   };
+  tutor: {
+    status(): Promise<Result<TutorStatus>>;
+    start(scenario: string): Promise<Result<{ session: TutorSession } & Minutes>>;
+    open(id: number): Promise<Result<{ session: TutorSession } & Minutes>>;
+    heartbeat(id: number): Promise<Result<{ durationMs: number } & Minutes>>;
+    turn(id: number, input: { text?: string; help?: boolean; pronunciation?: PronScores | null }): Promise<Result<{ learner: TutorTurn; tutor: TutorTurn; usage: TutorUsage } & Minutes>>;
+    end(id: number): Promise<Result<{ session: TutorSession } & Minutes>>;
+    saveWords(id: number): Promise<Result<{ added: number }>>;
+    recognize(wav: Uint8Array, ref?: string): Promise<Result<{ text: string; status: string; pronunciation: PronScores | null }>>;
+    tts(text: string, slow: boolean): Promise<Result<Uint8Array>>;
+  };
   lessons: {
     overview(): Promise<Result<CourseOverview>>;
     open(day: number): Promise<Result<{ content: PublicDay; state: LessonState; drafts: Drafts }>>;
@@ -168,6 +182,8 @@ export const CH = {
   wordsSummary: 'words:summary', wordsPerDay: 'words:perDay', wordsToday: 'words:today', wordsQuiz: 'words:quiz', wordsSubmit: 'words:submit',
   wordsReview: 'words:review', wordsAnswer: 'words:answer', wordsNotebook: 'words:notebook', wordsWord: 'words:word', wordsFavorite: 'words:favorite', wordsGetDraft: 'words:getDraft', wordsSaveDraft: 'words:saveDraft',
   videosLibrary: 'videos:library', videosDetail: 'videos:detail', videosWatched: 'videos:watched', videosQuiz: 'videos:quiz', videosKeyword: 'videos:keyword',
+  tutorStatus: 'tutor:status', tutorStart: 'tutor:start', tutorOpen: 'tutor:open', tutorBeat: 'tutor:beat', tutorTurn: 'tutor:turn', tutorEnd: 'tutor:end',
+  tutorSaveWords: 'tutor:saveWords', tutorRecognize: 'tutor:recognize', tutorTts: 'tutor:tts',
   lessonsOverview: 'lessons:overview', lessonsOpen: 'lessons:open', lessonsStart: 'lessons:start', lessonsPause: 'lessons:pause',
   lessonsHeartbeat: 'lessons:heartbeat', lessonsTask: 'lessons:task', lessonsDraft: 'lessons:draft', lessonsComplete: 'lessons:complete',
 } as const;

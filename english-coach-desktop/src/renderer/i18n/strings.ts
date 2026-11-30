@@ -1,6 +1,7 @@
 import { DAILY } from './daily';
 import { WORDS_STR } from './words';
 import { VIDEOS_STR } from './videos';
+import { TUTOR_STR } from './tutor';
 /** UI text. Arabic is the default (RTL); English is available from the sidebar or Settings. */
 const ar = {
   appName: 'مدرب الإنجليزي',
@@ -50,7 +51,8 @@ const ar = {
     servicesHint: 'المفاتيح تُحفظ مشفّرة بنظام التشغيل (Windows DPAPI) ولا تظهر في الواجهة أو الملفات بنص واضح. تُستخدم من المرحلة 5.',
     claudeKey: 'مفتاح Claude API (Anthropic)', claudeHelp: 'من console.anthropic.com ← API Keys. يبدأ بـ sk-ant-',
     azureKey: 'مفتاح Azure Speech (اختياري)', azureHelp: 'من بوابة Azure ← مورد Speech ← Keys and Endpoint. بدونه يُستخدم صوت ويندوز والتعرف المحلي.',
-    region: 'منطقة Azure', save: 'احفظ', remove: 'احذف', keySaved: 'محفوظ (…{h})', keyPlaceholder: 'الصق المفتاح هنا',
+    region: 'منطقة Azure', model: 'نموذج المدرس الذكي',
+    modelHint: { 'claude-opus-5-5': 'الأفضل جودة — حوالي 0.3–0.6$ لمحادثة 20 دقيقة', 'claude-sonnet-5-5': 'متوازن — حوالي نصف التكلفة', 'claude-haiku-5-5': 'الأرخص بكثير (سنتات قليلة)، جودة أقل' }, save: 'احفظ', remove: 'احذف', keySaved: 'محفوظ (…{h})', keyPlaceholder: 'الصق المفتاح هنا',
     getKey: 'كيف أحصل على مفتاح؟',
     data: 'البيانات وحول البرنامج', dataDir: 'مجلد البيانات', openFolder: 'افتح المجلد', version: 'الإصدار', dbFile: 'ملف قاعدة البيانات',
     autosave: 'الحفظ التلقائي: كل إعداد وكل تقدم يُحفظ فوراً في قاعدة البيانات المحلية — لا يوجد زر «حفظ» للتقدم.',
@@ -58,6 +60,7 @@ const ar = {
   daily: DAILY.ar,
   words: WORDS_STR.ar,
   videos: VIDEOS_STR.ar,
+  tutor: TUTOR_STR.ar,
   auth: {
     login: 'تسجيل الدخول', register: 'حساب جديد', name: 'الاسم', email: 'البريد الإلكتروني', password: 'كلمة المرور',
     passwordHint: '8 أحرف على الأقل', submitLogin: 'دخول', submitRegister: 'إنشاء الحساب', remember: 'تذكرني على هذا الجهاز',
@@ -163,7 +166,8 @@ const en: Shape = {
     servicesHint: 'Keys are stored encrypted by the operating system (Windows DPAPI) and never shown in the UI or files in plain text. Used from phase 5.',
     claudeKey: 'Claude API key (Anthropic)', claudeHelp: 'From console.anthropic.com → API Keys. Starts with sk-ant-',
     azureKey: 'Azure Speech key (optional)', azureHelp: 'From the Azure portal → Speech resource → Keys and Endpoint. Without it the Windows voice and local recognition are used.',
-    region: 'Azure region', save: 'Save', remove: 'Remove', keySaved: 'Saved (…{h})', keyPlaceholder: 'Paste the key here',
+    region: 'Azure region', model: 'AI tutor model',
+    modelHint: { 'claude-opus-5-5': 'Best quality — about $0.3–0.6 per 20-minute conversation', 'claude-sonnet-5-5': 'Balanced — about half the cost', 'claude-haiku-5-5': 'Much cheaper (a few cents), lower quality' }, save: 'Save', remove: 'Remove', keySaved: 'Saved (…{h})', keyPlaceholder: 'Paste the key here',
     getKey: 'How do I get a key?',
     data: 'Data & about', dataDir: 'Data folder', openFolder: 'Open folder', version: 'Version', dbFile: 'Database file',
     autosave: 'Auto-save: every setting and all progress is saved immediately in the local database — there is no “save” button for progress.',
@@ -171,6 +175,7 @@ const en: Shape = {
   daily: DAILY.en,
   words: WORDS_STR.en,
   videos: VIDEOS_STR.en,
+  tutor: TUTOR_STR.en,
   auth: {
     login: 'Log in', register: 'New account', name: 'Name', email: 'Email', password: 'Password',
     passwordHint: 'At least 8 characters', submitLogin: 'Log in', submitRegister: 'Create account', remember: 'Remember me on this computer',

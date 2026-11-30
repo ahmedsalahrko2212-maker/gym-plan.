@@ -46,6 +46,17 @@ const api: CoachApi = {
     quiz: (id, a) => call(CH.videosQuiz, id, a),
     keyword: (id, en) => call(CH.videosKeyword, id, en),
   },
+  tutor: {
+    status: () => call(CH.tutorStatus),
+    start: (sc) => call(CH.tutorStart, sc),
+    open: (id) => call(CH.tutorOpen, id),
+    heartbeat: (id) => call(CH.tutorBeat, id),
+    turn: (id, input) => call(CH.tutorTurn, id, input),
+    end: (id) => call(CH.tutorEnd, id),
+    saveWords: (id) => call(CH.tutorSaveWords, id),
+    recognize: (wav, ref) => call(CH.tutorRecognize, wav, ref),
+    tts: (text, slow) => call(CH.tutorTts, text, slow),
+  },
   lessons: {
     overview: () => call(CH.lessonsOverview),
     open: (day) => call(CH.lessonsOpen, day),

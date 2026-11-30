@@ -204,6 +204,44 @@ export const MIGRATIONS: { version: number; name: string; sql: string }[] = [
         PRIMARY KEY (user_id, video_id)
       );`,
   },
+  {
+    version: 6,
+    name: 'phase 5: AI voice tutor',
+    sql: `
+      CREATE TABLE tutor_sessions (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        scenario    TEXT NOT NULL,
+        status      TEXT NOT NULL DEFAULT 'active',
+        study_date  TEXT NOT NULL,
+        started_at  INTEGER NOT NULL,
+        ended_at    INTEGER,
+        last_beat   INTEGER NOT NULL,
+        duration_ms INTEGER NOT NULL DEFAULT 0,
+        level       TEXT NOT NULL,
+        model       TEXT,
+        usage       TEXT,
+        report      TEXT
+      );
+      CREATE INDEX idx_tutor_sessions_user ON tutor_sessions (user_id, study_date);
+      CREATE TABLE tutor_turns (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        session_id  INTEGER NOT NULL REFERENCES tutor_sessions(id) ON DELETE CASCADE,
+        idx         INTEGER NOT NULL,
+        role        TEXT NOT NULL,
+        text_en     TEXT NOT NULL,
+        text_ar     TEXT NOT NULL DEFAULT '',
+        help_ar     TEXT NOT NULL DEFAULT '',
+        correction  TEXT,
+        pron        TEXT,
+        new_words   TEXT,
+        api_user    TEXT,       -- exact text sent to the model for a learner turn
+        api_content TEXT,       -- full model content blocks for a tutor turn (replayed unchanged)
+        flags       TEXT,
+        created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+        UNIQUE (session_id, idx)
+      );`,
+  },
 ];
 
 export function openDb(file: string): DB {

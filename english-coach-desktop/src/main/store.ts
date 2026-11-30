@@ -1,5 +1,6 @@
 /** Settings and encrypted secrets, saved immediately in the local database. */
 import type { DB } from './db';
+import { TUTOR_MODELS, type TutorModel } from '../shared/tutor';
 import { AZURE_REGIONS, DEFAULT_SETTINGS, type SecretName, type SecretsStatus, type Settings } from '../shared/api';
 
 export interface Crypto {
@@ -24,6 +25,7 @@ export function validateSettings(patch: unknown): Partial<Settings> {
       case 'language': if (v !== 'ar' && v !== 'en') throw new AppError('invalid_settings'); out.language = v; break;
       case 'theme': if (v !== 'system' && v !== 'light' && v !== 'dark') throw new AppError('invalid_settings'); out.theme = v; break;
       case 'microphoneId': if (typeof v !== 'string' || v.length > 300) throw new AppError('invalid_settings'); out.microphoneId = v; break;
+      case 'tutorModel': if (!TUTOR_MODELS.includes(v as TutorModel)) throw new AppError('invalid_settings'); out.tutorModel = v as TutorModel; break;
       case 'speechRate': if (typeof v !== 'number' || !(v >= 0.6 && v <= 1.2)) throw new AppError('invalid_settings'); out.speechRate = Math.round(v * 100) / 100; break;
       default: throw new AppError('invalid_settings');
     }
@@ -99,6 +101,7 @@ export function createStore(db: DB, crypto: Crypto) {
   }
 
   /** Main process only (later phases call AI / speech services with it). Never sent to the UI. */
+  function azureRegion(): string { const v = rawGet('azureRegion'); return v ? JSON.parse(v) : 'eastus'; }
   function readSecret(name: SecretName): string | null {
     const r = q.secret.get(name) as { cipher: string } | undefined;
     if (!r) return null;
@@ -118,7 +121,7 @@ export function createStore(db: DB, crypto: Crypto) {
     del: (key: string) => { db.prepare('DELETE FROM settings WHERE key = ?').run(key); },
   };
 
-  return { kv, getSettings, setSettings, secretsStatus, setSecret, clearSecret, setAzureRegion, readSecret, getWindowState, setWindowState };
+  return { kv, azureRegion, getSettings, setSettings, secretsStatus, setSecret, clearSecret, setAzureRegion, readSecret, getWindowState, setWindowState };
 }
 
 export type Store = ReturnType<typeof createStore>;

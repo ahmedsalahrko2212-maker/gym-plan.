@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AZURE_REGIONS, GOALS, SELF_LEVELS, type AppInfo, type PlacementResult, type Profile, type SecretName, type SecretsStatus } from '../../shared/api';
 import { useAuth } from '../lib/auth';
+import { TUTOR_MODELS } from '../../shared/tutor';
 import { bestVoice as pickVoice, micPermission, type MicState } from '../lib/audio';
 import { bridge, call, type ApiError } from '../lib/api';
 import { useApp } from '../lib/settings';
@@ -140,6 +141,7 @@ function Services() {
         onSave={(v) => run(call(bridge().secrets.set('anthropicApiKey', v)))} onClear={() => run(call(bridge().secrets.clear('anthropicApiKey')))} />
       <KeyRow name="azureSpeechKey" label={t('settings.azureKey')} help={t('settings.azureHelp')} url="https://portal.azure.com/#create/Microsoft.CognitiveServicesSpeechServices" status={st.azureSpeechKey}
         onSave={(v) => run(call(bridge().secrets.set('azureSpeechKey', v)))} onClear={() => run(call(bridge().secrets.clear('azureSpeechKey')))} />
+      <ModelRow />
       <div className="form-row">
         <label className="label" htmlFor="region">{t('settings.region')}</label>
         <select id="region" value={st.azureRegion} onChange={(e) => run(call(bridge().secrets.setAzureRegion(e.target.value)))} dir="ltr" data-testid="region">
@@ -316,5 +318,19 @@ function Readiness() {
         ))}
       </ul>
     </section>
+  );
+}
+
+/** Which Claude model the tutor uses: quality vs price (saved immediately). */
+function ModelRow() {
+  const { t, settings, update } = useApp();
+  return (
+    <div className="form-row">
+      <label className="label" htmlFor="model">{t('settings.model')}</label>
+      <select id="model" value={settings.tutorModel} onChange={(e) => update({ tutorModel: e.target.value as typeof settings.tutorModel })} dir="ltr" data-testid="tutor-model">
+        {TUTOR_MODELS.map((m) => <option key={m} value={m}>{m}</option>)}
+      </select>
+      <span className="muted small">{t(`settings.modelHint.${settings.tutorModel}`)}</span>
+    </div>
   );
 }

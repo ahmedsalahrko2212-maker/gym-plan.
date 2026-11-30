@@ -69,7 +69,7 @@ export default function HomePage() {
         </section>
       </div>
 
-      {data.words && <WordsStrip w={data.words} v={data.videos} />}
+      {data.words && <WordsStrip w={data.words} v={data.videos} tutor={data.tutor} />}
 
       {plan && (
         <section className="card" data-testid="plan">
@@ -148,7 +148,7 @@ function TodayBox({ daily }: { daily: HomeData['daily'] }) {
   );
 }
 
-function WordsStrip({ w, v }: { w: NonNullable<HomeData['words']>; v: HomeData['videos'] }) {
+function WordsStrip({ w, v, tutor }: { w: NonNullable<HomeData['words']>; v: HomeData['videos']; tutor: HomeData['tutor'] }) {
   const { t, fmt } = useApp();
   const ts = w.todaySet;
   return (
@@ -174,6 +174,13 @@ function WordsStrip({ w, v }: { w: NonNullable<HomeData['words']>; v: HomeData['
         </div>
         <Link to="/words/review" className={`btn ${w.dueToday ? 'btn-primary' : 'btn-ghost'}`} data-testid="dash-review">{t('words.review.start')}</Link>
       </div>
+      {tutor && (
+        <div className="ws-item">
+          <span className="stat-icon tone-bg-violet"><Icon name="mic" /></span>
+          <div className="flex1 min0"><strong>{t('tutor.title')}</strong><div className="muted small" data-testid="dash-tutor">{t('tutor.today')}: {t('tutor.minutes', { m: fmt(tutor.minutesToday), t: fmt(tutor.minutesGoal) })}</div></div>
+          <Link to="/tutor" className={`btn ${tutor.minutesToday < tutor.minutesGoal ? 'btn-primary' : 'btn-ghost'}`} data-testid="dash-tutor-open">{t('tutor.start')}</Link>
+        </div>
+      )}
       {v && (
         <div className="ws-item">
           <span className="stat-icon tone-bg-orange"><Icon name="film" /></span>

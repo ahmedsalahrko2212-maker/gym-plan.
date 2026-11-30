@@ -15,6 +15,9 @@ import { createAccounts, localDate, type Accounts } from './account';
 import { createDaily, type Daily } from './daily';
 import { createVocab, type Vocab } from './vocab';
 import { createVideos, type Videos } from './videos';
+import { createTutor, type Tutor } from './tutor/tutor';
+import { createTutorAI } from './tutor/ai';
+import { createSpeech } from './tutor/speech';
 import { CH, type AppInfo, type Result } from '../shared/api';
 
 // Tests can isolate their data folder; must happen before 'ready'.
@@ -41,6 +44,7 @@ let accounts: Accounts;
 let daily: Daily;
 let vocab: Vocab;
 let videos: Videos;
+let tutor: Tutor;
 let currentUserId: number | null = null;
 let win: BrowserWindow | null = null;
 
@@ -64,6 +68,34 @@ function start() {
   accounts = createAccounts(db, { now: () => new Date(now()) });
   vocab = createVocab(db, { today: () => localDate(new Date(now())) });
   videos = createVideos(db, { today: () => localDate(new Date(now())), addWord: (u, w) => vocab.addWord(u, w), inNotebook: (u, w) => vocab.inNotebook(u, w) });
+  // AI + speech clients are rebuilt only when a key / model / region changes (keys are read from the encrypted store).
+  // Tests may point them at local stand-ins (never in the installed program).
+  const aiBase = testMode ? process.env.EC_ANTHROPIC_BASE_URL : undefined;
+  let aiCache: { sig: string; ai: ReturnType<typeof createTutorAI> } | null = null;
+  const getAI = () => {
+    const key = store.readSecret('anthropicApiKey') ?? (testMode ? process.env.EC_ANTHROPIC_API_KEY ?? null : null);
+    const model = store.getSettings().tutorModel;
+    const sig = `${key}|${model}`;
+    if (!aiCache || aiCache.sig !== sig) aiCache = { sig, ai: createTutorAI({ apiKey: key, model, baseURL: aiBase }) };
+    return aiCache.ai;
+  };
+  let spCache: { sig: string; sp: ReturnType<typeof createSpeech> } | null = null;
+  const getSpeech = () => {
+    const key = store.readSecret('azureSpeechKey') ?? (testMode ? process.env.EC_AZURE_SPEECH_KEY ?? null : null);
+    const region = store.azureRegion();
+    const sig = `${key}|${region}`;
+    if (!spCache || spCache.sig !== sig) {
+      spCache = { sig, sp: createSpeech({ key, region, cacheDir: path.join(app.getPath('userData'), 'tts-cache'),
+        sttUrl: testMode ? process.env.EC_AZURE_STT_URL : undefined, ttsUrl: testMode ? process.env.EC_AZURE_TTS_URL : undefined }) };
+    }
+    return spCache.sp;
+  };
+  tutor = createTutor(db, {
+    now, today: () => localDate(new Date(now())), getAI, getSpeech,
+    addWord: (u, w) => vocab.addWord(u, w, 'tutor'),
+    addStudyMinutes: (u, d, m) => db.prepare(`INSERT INTO study_days (user_id, study_date, minutes) VALUES (?, ?, ?)
+      ON CONFLICT(user_id, study_date) DO UPDATE SET minutes = minutes + excluded.minutes`).run(u, d, m),
+  });
   daily = createDaily(db, {
     onReviewAnswers: (u, pairs) => pairs.forEach(([en, ok]) => vocab.recordByEn(u, en, ok)),
     now, today: () => localDate(new Date(now())), timeScale,
@@ -210,8 +242,18 @@ function registerIpc() {
   handle(CH.homeGet, () => {
     const u = me();
     const w = accounts.hasPath(u) ? vocab.summary(u) : null;
-    return accounts.home(u, daily.summary(u), videos.summary(u), w && { learned: w.learned, dueToday: w.dueToday, forgotten: w.forgotten, mastered: w.mastered, todaySet: w.todaySet });
+    return accounts.home(u, daily.summary(u), videos.summary(u), w && { learned: w.learned, dueToday: w.dueToday, forgotten: w.forgotten, mastered: w.mastered, todaySet: w.todaySet }, tutor.summary(u));
   });
+  // ---------- phase 5: AI voice tutor ----------
+  handle(CH.tutorStatus, () => tutor.status(me()));
+  handle(CH.tutorStart, (sc) => tutor.start(me(), sc));
+  handle(CH.tutorOpen, (id) => tutor.open(me(), id));
+  handle(CH.tutorBeat, (id) => tutor.heartbeat(me(), id));
+  handle(CH.tutorTurn, (id, input) => tutor.turn(me(), id, input));
+  handle(CH.tutorEnd, (id) => tutor.end(me(), id));
+  handle(CH.tutorSaveWords, (id) => tutor.saveWords(me(), id));
+  handle(CH.tutorRecognize, (wav, ref) => { me(); return tutor.recognize(wav, ref); });
+  handle(CH.tutorTts, (text, slow) => { me(); return tutor.tts(text, slow); });
   // ---------- phase 4: videos ----------
   handle(CH.videosLibrary, () => videos.library(me()));
   handle(CH.videosDetail, (id) => videos.detail(me(), id));
