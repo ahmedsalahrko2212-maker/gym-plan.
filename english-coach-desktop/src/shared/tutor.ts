@@ -26,7 +26,7 @@ export interface TutorSession {
 }
 export interface TutorStatus {
   ai: boolean; model: string; speech: 'azure' | 'local'; minutesToday: number; minutesGoal: number;
-  scenarios: { id: string; icon: string; title: Bi; goal: Bi; practiced: number }[];
+  scenarios: { id: string; icon: string; title: Bi; goal: Bi; group: 'daily' | 'work'; practiced: number }[];
   history: { id: number; scenario: string; status: string; studyDate: string; durationMs: number; level: string | null; sentences: number | null }[];
 }
 export type Minutes = { minutesToday: number; minutesGoal: number };

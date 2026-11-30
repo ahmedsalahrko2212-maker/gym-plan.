@@ -1,4 +1,5 @@
 import type { ExamAnswer, ExamDto, ExamReport, ExamsOverview, ProgressDto, ReviewAnswerResult, ReviewDto, Schedule } from './exams';
+import type { CareerOverview, CareerQuizResult, CareerSummary, CoachDto, TrackDetail, UnitDetail, Writing, WordState } from './career';
 import type { TutorModel, TutorSession, TutorStatus, Minutes, TutorTurn, TutorUsage, PronScores } from './tutor';
 import type { ActivityKey, CourseOverview, Drafts, LessonState, PublicDay } from './course';
 import type { VideoDetail, VideoLibrary, VideoProgress, VideoQuizResult } from './videos';
@@ -78,6 +79,8 @@ export interface HomeData {
   videos: { watched: number; completed: number; total: number } | null;
   tutor: { minutesToday: number; minutesGoal: number; ai: boolean } | null;
   exams: { weekly: Schedule; monthly: Schedule; pendingReviews: number } | null;
+  coach: CoachDto | null;
+  career: CareerSummary | null;
   words: { learned: number; dueToday: number; forgotten: number; mastered: number; todaySet: VocabSummary['todaySet'] } | null;
   daily: { courseDays: number; completedDays: number; finished: boolean; currentDay: number | null; status: string | null; percent: number; title: Bi | null } | null;
   today: string;
@@ -137,6 +140,17 @@ export interface CoachApi {
     recognize(wav: Uint8Array, ref?: string): Promise<Result<{ text: string; status: string; pronunciation: PronScores | null }>>;
     tts(text: string, slow: boolean): Promise<Result<Uint8Array>>;
   };
+  career: {
+    overview(): Promise<Result<CareerOverview>>;
+    setTrack(id: string): Promise<Result<{ current: string }>>;
+    track(id: string): Promise<Result<TrackDetail>>;
+    saveWords(id: string, wordId?: string): Promise<Result<{ added: number; states: Record<string, WordState> }>>;
+    trackQuiz(id: string, answers: number[]): Promise<Result<CareerQuizResult>>;
+    unit(id: string): Promise<Result<UnitDetail>>;
+    unitQuiz(id: string, answers: number[]): Promise<Result<CareerQuizResult>>;
+    write(taskId: string, text: string): Promise<Result<{ writing: Writing; passed: boolean; aiError: string | null }>>;
+  };
+  coach: { plan(): Promise<Result<CoachDto | null>> };
   exams: {
     overview(): Promise<Result<ExamsOverview>>;
     start(type: 'weekly' | 'monthly'): Promise<Result<{ examId: number }>>;
@@ -199,6 +213,8 @@ export const CH = {
   videosLibrary: 'videos:library', videosDetail: 'videos:detail', videosWatched: 'videos:watched', videosQuiz: 'videos:quiz', videosKeyword: 'videos:keyword',
   tutorStatus: 'tutor:status', tutorStart: 'tutor:start', tutorOpen: 'tutor:open', tutorBeat: 'tutor:beat', tutorTurn: 'tutor:turn', tutorEnd: 'tutor:end',
   tutorSaveWords: 'tutor:saveWords', tutorRecognize: 'tutor:recognize', tutorTts: 'tutor:tts',
+  careerOverview: 'career:overview', careerSetTrack: 'career:setTrack', careerTrack: 'career:track', careerSaveWords: 'career:saveWords', careerTrackQuiz: 'career:trackQuiz',
+  careerUnit: 'career:unit', careerUnitQuiz: 'career:unitQuiz', careerWrite: 'career:write', coachPlan: 'coach:plan',
   examsOverview: 'exams:overview', examsStart: 'exams:start', examsGet: 'exams:get', examsAnswer: 'exams:answer', examsSpeak: 'exams:speak', examsSubmit: 'exams:submit',
   examsReview: 'exams:review', examsReviewAnswer: 'exams:reviewAnswer', examsReviewSpeak: 'exams:reviewSpeak', examsReviewFinish: 'exams:reviewFinish', examsProgress: 'exams:progress',
   lessonsOverview: 'lessons:overview', lessonsOpen: 'lessons:open', lessonsStart: 'lessons:start', lessonsPause: 'lessons:pause',

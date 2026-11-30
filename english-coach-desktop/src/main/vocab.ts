@@ -9,7 +9,7 @@
  */
 import type { DB } from './db';
 import { AppError } from './store';
-import { WORDS, WORD_BY_ID, WORD_BY_EN, TOPICS, POS, type BankWord } from './data/wordBank';
+import { WORDS, GENERAL_WORDS, WORD_BY_ID, WORD_BY_EN, TOPICS, POS, type BankWord } from './data/wordBank';
 import type { Card, CardState, NotebookResult, Question, QuestionType, SetDto, SetResult, VocabSummary, WordDto } from '../shared/words';
 
 export const MASTERED_DAYS = 21;
@@ -128,7 +128,7 @@ export function setQuiz(setId: number, ids: string[]): FullQuestion[] {
 type CardRow = SrsCard & { user_id: number; word_id: string; source: string; added_date: string; favorite: number; due_date: string };
 type SetRow = { id: number; set_no: number; created_date: string; word_ids: string; status: string; completed_date: string | null; quiz_result: string | null };
 
-export function createVocab(db: DB, o: { today: () => string }) {
+export function createVocab(db: DB, o: { today: () => string; getWordsCap?: (userId: number) => number | null }) {
   const q = {
     card: db.prepare('SELECT * FROM user_words WHERE user_id = ? AND word_id = ?'),
     cards: db.prepare('SELECT * FROM user_words WHERE user_id = ?'),
@@ -183,7 +183,9 @@ export function createVocab(db: DB, o: { today: () => string }) {
       },
     };
   }
-  const wordsPerDay = (userId: number) => (q.perDay.get(userId) as { words_per_day: number } | undefined)?.words_per_day ?? 6;
+  const ownSetting = (userId: number) => (q.perDay.get(userId) as { words_per_day: number } | undefined)?.words_per_day ?? 6;
+  /** The smart coach lowers new words per day while the learner is forgetting words (more review, fewer new words). */
+  const wordsPerDay = (userId: number) => { const cap = o.getWordsCap?.(userId) ?? null; return cap ? Math.min(ownSetting(userId), cap) : ownSetting(userId); };
 
   function summary(userId: number): VocabSummary {
     const today = o.today();
@@ -203,10 +205,10 @@ export function createVocab(db: DB, o: { today: () => string }) {
     if (last && last.status === 'learning') todaySet = { status: 'learning', id: last.id, setNo: last.set_no, count: JSON.parse(last.word_ids).length };
     else if (last && last.completed_date === today) todaySet = { status: 'done', id: last.id, setNo: last.set_no, count: JSON.parse(last.word_ids).length };
     const have = new Set(cards.map((c) => c.word_id));
-    const remaining = WORDS.filter((w) => !have.has(w.id)).length;
+    const remaining = GENERAL_WORDS.filter((w) => !have.has(w.id)).length;
     if (todaySet.status === 'new' && remaining === 0) todaySet = { status: 'bank_finished', count: 0 };
     return {
-      ...counts, bankTotal: WORDS.length, remaining, wordsPerDay: wordsPerDay(userId), todaySet,
+      ...counts, bankTotal: GENERAL_WORDS.length, remaining, wordsPerDay: ownSetting(userId), wordsToday: wordsPerDay(userId), todaySet,
       topics: TOPICS.map((t) => ({ ...t, learned: byTopic[t.id], total: WORDS.filter((w) => w.topic === t.id).length })),
     };
   }
@@ -234,7 +236,7 @@ export function createVocab(db: DB, o: { today: () => string }) {
     if (last && last.status === 'learning') return { set: setDto(last), doneToday: false };
     if (last && last.completed_date === today) return { set: setDto(last), doneToday: true };
     const have = new Set(cardsOf(userId).map((r) => r.word_id));
-    const ids = WORDS.filter((w) => !have.has(w.id)).slice(0, wordsPerDay(userId)).map((w) => w.id);
+    const ids = GENERAL_WORDS.filter((w) => !have.has(w.id)).slice(0, wordsPerDay(userId)).map((w) => w.id);
     if (!ids.length) throw new AppError('bank_finished');
     const { lastInsertRowid } = q.insertSet.run(userId, (last?.set_no ?? 0) + 1, today, JSON.stringify(ids));
     return { set: setDto(q.set.get(Number(lastInsertRowid), userId) as unknown as SetRow), doneToday: false };
@@ -362,6 +364,11 @@ export function createVocab(db: DB, o: { today: () => string }) {
       return true;
     },
     inNotebook: (userId: number, wordId: string) => Boolean(q.card.get(userId, wordId)),
+    /** Notebook state of some words (career section). */
+    states(userId: number, ids: string[]): Record<string, { status: CardState['status']; dueToday: boolean } | null> {
+      const today = o.today();
+      return Object.fromEntries(ids.map((id) => { const r = q.card.get(userId, id) as unknown as CardRow | undefined; return [id, r ? { status: statusOf(r, today), dueToday: r.due_date <= today } : null]; }));
+    },
     getDraft, saveDraft,
     summary, setWordsPerDay, todaySet, set: (u: number, id: unknown) => setDto(getSet(u, id)), quiz, submitQuiz, review, answerReview, notebook, word, favorite,
     count(userId: number) { syncLessons(userId, o.today()); return Number((q.count.get(userId) as { n: number }).n); },

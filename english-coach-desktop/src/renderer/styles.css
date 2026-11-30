@@ -698,3 +698,63 @@ html[dir='rtl'] .tm-en { text-align: end; }
   .sb-row .sb-status { grid-column: 2 / -1; margin-block-start: -.3rem; }
   .stats.totals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* =================== Phase 7: professional English + smart coach =================== */
+.career-current { display: flex; align-items: center; gap: 1.1rem; flex-wrap: wrap; }
+.career-current h2 { font-size: 1.3rem; margin: .15rem 0; }
+.track-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .8rem; margin-block-end: 1.2rem; }
+.track-card { margin: 0; display: flex; flex-direction: column; gap: .4rem; border: 2px solid var(--border); }
+.track-card.on { border-color: var(--ok); }
+.track-card .row { margin-block-start: auto; }
+.unit-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: .8rem; }
+.unit-card { margin: 0; display: flex; flex-direction: column; gap: .3rem; border: 2px solid var(--border); }
+.unit-card.done { border-color: color-mix(in srgb, var(--ok) 55%, var(--border)); }
+.unit-card .tag, .scenario-card .tag, .track-card .tag { margin-inline-start: 0; }
+.sc-foot { margin-block-start: auto; padding-block-start: .3rem; }
+.seg-tabs { margin-block: .4rem .2rem; }
+.say-btns { display: inline-flex; gap: .25rem; vertical-align: middle; }
+.mini-play.lg { inline-size: 34px; block-size: 34px; }
+.mini-play.slow { font-size: .85rem; }
+.phrase-list { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; }
+.phrase-item { margin: 0; display: grid; gap: .25rem; }
+.ph-en { font-family: Inter, sans-serif; font-size: 1.05rem; }
+.ph-ar { font-weight: 600; color: var(--primary); }
+.pro-words { list-style: none; padding: 0; margin: .8rem 0 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; }
+.pro-word { margin: 0; display: grid; gap: .3rem; }
+.pw-en { font-family: Inter, sans-serif; font-size: 1.15rem; }
+.pw-ar { color: var(--primary); }
+.pw-ex { font-family: Inter, sans-serif; }
+.pro-word .tag { margin-inline-start: 0; }
+.cq-list { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; gap: .7rem; }
+.cq-item { margin: 0; }
+.cq-prompt { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.cq-item .options { margin-block-start: .6rem; }
+.roleplay-card { display: grid; gap: .5rem; justify-items: start; }
+.task-pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; margin-block: .6rem; }
+.task-btn { margin: 0; display: flex; flex-direction: column; gap: .4rem; align-items: flex-start; text-align: start; cursor: pointer; border: 2px solid var(--border); font: inherit; color: inherit; }
+.task-btn.on { border-color: var(--primary); }
+.task-btn .tag { margin-inline-start: 0; }
+.field { display: grid; gap: .35rem; }
+.field textarea { font: 1rem/1.5 Inter, system-ui, sans-serif; padding: .7rem .8rem; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); resize: vertical; }
+.field textarea:focus { outline: 2px solid color-mix(in srgb, var(--primary) 45%, transparent); border-color: var(--primary); }
+.checks { list-style: none; padding: 0; margin: 0 0 .8rem; display: grid; gap: .3rem; }
+.checks li.ok > span { color: var(--ok); font-weight: 800; }
+.checks li.no > span { color: var(--bad); font-weight: 800; }
+.ai-feedback { border-block-start: 1px solid var(--border); padding-block-start: .8rem; }
+.wf-label { font-weight: 700; font-size: .88rem; color: var(--muted); margin-block: .6rem .3rem; }
+pre.corrected, .prev-email pre { white-space: pre-wrap; font: .95rem/1.5 Inter, system-ui, sans-serif; background: var(--surface-2); border-radius: 10px; padding: .7rem .8rem; margin: 0; }
+.mistakes { margin: 0; padding-inline-start: 1.2rem; display: grid; gap: .4rem; }
+.prev-email { display: grid; gap: .3rem; }
+.coach-panel .card-title.flush { margin: 0; }
+.coach-skills { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; margin-block: .8rem .4rem; }
+.coach-skill { background: var(--surface-2); border-radius: 12px; padding: .6rem .8rem; }
+.coach-skill .cs-status { font-weight: 700; }
+.coach-skill.st-weak .cs-status { color: var(--bad); } .coach-skill.st-strong .cs-status { color: var(--ok); }
+.coach-skill.st-ok .cs-status { color: var(--primary); } .coach-skill.st-unknown .cs-status { color: var(--muted); }
+.coach-skill.st-weak .bar span { background: var(--bad); }
+.coach-plan { list-style: none; padding: 0; margin: .4rem 0 0; display: grid; gap: .45rem; }
+.cp-item { display: flex; align-items: center; gap: .7rem; padding: .55rem .8rem; border-radius: 12px; background: var(--surface-2); border: 1px solid transparent; }
+.cp-item.focus { border-color: color-mix(in srgb, var(--bad) 45%, var(--border)); }
+.cp-item .tag { margin-inline-start: 0; }
+@media (max-width: 1180px) { .track-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .task-pick { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .phrase-list, .pro-words, .coach-skills { grid-template-columns: 1fr; } }

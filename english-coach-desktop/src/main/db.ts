@@ -275,6 +275,41 @@ export const MIGRATIONS: { version: number; name: string; sql: string }[] = [
         completed_date TEXT
       );`,
   },
+  {
+    version: 8,
+    name: 'phase 7: professional English + smart coach',
+    sql: `
+      ALTER TABLE profiles ADD COLUMN career_track TEXT NOT NULL DEFAULT 'general';
+      CREATE TABLE career_progress (
+        user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        item_type   TEXT NOT NULL,                  -- unit | track
+        item_id     TEXT NOT NULL,
+        attempts    INTEGER NOT NULL DEFAULT 0,
+        last_score  INTEGER,
+        best_score  INTEGER,
+        total       INTEGER,
+        completed   INTEGER NOT NULL DEFAULT 0,
+        last_date   TEXT,
+        PRIMARY KEY (user_id, item_type, item_id)
+      );
+      CREATE TABLE career_writing (
+        id           INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        task_id      TEXT NOT NULL,
+        text         TEXT NOT NULL,
+        checks       TEXT NOT NULL,                 -- JSON: rule-based checks
+        ai           TEXT,                          -- JSON: Claude feedback (when a key is set)
+        score        INTEGER NOT NULL,
+        created_date TEXT NOT NULL
+      );
+      CREATE INDEX idx_career_writing_user ON career_writing (user_id, task_id);
+      CREATE TABLE coach_state (
+        user_id      INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+        difficulty   INTEGER NOT NULL,              -- 0 beginner .. 3 advanced
+        changed_date TEXT NOT NULL,
+        history      TEXT NOT NULL DEFAULT '[]'
+      );`,
+  },
 ];
 
 export function openDb(file: string): DB {

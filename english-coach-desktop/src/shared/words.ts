@@ -20,7 +20,7 @@ export interface SetResult { score: number; total: number; correct: number[]; an
 export interface SetDto { id: number; setNo: number; status: 'learning' | 'completed'; createdDate: string; completedDate: string | null; words: WordDto[]; result: SetResult | null; topic: Topic }
 export interface VocabSummary {
   learned: number; mastered: number; forgotten: number; learning: number; dueToday: number; favorites: number;
-  bankTotal: number; remaining: number; wordsPerDay: number;
+  bankTotal: number; remaining: number; wordsPerDay: number; wordsToday: number;
   todaySet: { status: 'new' | 'learning' | 'done' | 'bank_finished'; count: number; id?: number; setNo?: number };
   topics: (Topic & { learned: number; total: number })[];
 }

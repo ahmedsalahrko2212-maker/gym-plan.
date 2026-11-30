@@ -46,6 +46,17 @@ const api: CoachApi = {
     quiz: (id, a) => call(CH.videosQuiz, id, a),
     keyword: (id, en) => call(CH.videosKeyword, id, en),
   },
+  career: {
+    overview: () => call(CH.careerOverview),
+    setTrack: (id) => call(CH.careerSetTrack, id),
+    track: (id) => call(CH.careerTrack, id),
+    saveWords: (id, wordId) => call(CH.careerSaveWords, id, wordId),
+    trackQuiz: (id, answers) => call(CH.careerTrackQuiz, id, answers),
+    unit: (id) => call(CH.careerUnit, id),
+    unitQuiz: (id, answers) => call(CH.careerUnitQuiz, id, answers),
+    write: (taskId, text) => call(CH.careerWrite, taskId, text),
+  },
+  coach: { plan: () => call(CH.coachPlan) },
   exams: {
     overview: () => call(CH.examsOverview),
     start: (type) => call(CH.examsStart, type),

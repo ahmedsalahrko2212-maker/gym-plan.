@@ -56,7 +56,7 @@ try {
   await win.waitForSelector('[data-testid=today-set]');
   await win.selectOption('[data-testid=per-day]', '5');
   await win.waitForFunction(() => /5 كلمات جديدة/.test(document.querySelector('[data-testid=today-set]').textContent));
-  assert.equal(await win.locator('.topic-row').count(), 6);
+  assert.equal(await win.locator('.topic-row').count(), 7, '6 general topics + English for work (from the career section)');
   await win.screenshot({ path: path.join(shots, '30-words-home.png') });
   log('words page: 5 stat tiles, today\'s set, smart review, 6 topics; words per day changed to 5 (saved)');
 

@@ -16,8 +16,10 @@ function setup() {
   return { db, acc, vocab, userId, setDay: (d: string) => { day = d; }, today: () => day };
 }
 
-test('word bank: 119 unique words in 6 topics, complete entries, every lesson word included', () => {
-  assert.equal(WORDS.length, 119);
+test('word bank: 119 general words in 6 topics + 48 professional words (4 tracks), unique, complete, every lesson word included', () => {
+  assert.equal(WORDS.length, 167);
+  assert.equal(WORDS.filter((w) => !w.track).length, 119);
+  assert.equal(WORDS.filter((w) => w.track && w.topic === 'work').length, 48);
   assert.equal(new Set(WORDS.map((w) => w.id)).size, WORDS.length);
   for (const w of WORDS) for (const k of ['en', 'ar', 'ipa', 'say', 'example', 'exampleAr'] as const) assert.ok(w[k], `${w.id}.${k}`);
   for (let n = 1; n <= COURSE_DAYS; n++) for (const v of getDay(n)!.vocabulary) assert.ok(WORD_BY_EN.has(v.en.toLowerCase()), `day ${n}: ${v.en}`);

@@ -108,9 +108,10 @@ try {
   await win.evaluate(() => window.coach.placement.submit({}));
   await win.click('[data-testid=nav-tutor]');
   await win.waitForSelector('[data-testid=tutor-not-configured]');
-  assert.equal(await win.locator('.scenario-card').count(), 10);
+  assert.equal(await win.locator('.scenario-card').count(), 17);
+  assert.equal(await win.locator('[data-testid=scenarios-work] .scenario-card').count(), 7);
   assert.ok(await win.isDisabled('[data-testid=scenario-introductions]'));
-  log('without a Claude key: clear message + link to Settings; the 10 topics are disabled (no fake answers)');
+  log('without a Claude key: clear message + link to Settings; the 17 topics (10 daily + 7 work) are disabled (no fake answers)');
 } finally { await app.close(); }
 
 // ---- 2. Claude + Azure (stand-ins) ----

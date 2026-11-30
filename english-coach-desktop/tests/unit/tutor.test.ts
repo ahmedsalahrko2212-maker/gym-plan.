@@ -41,8 +41,9 @@ function setup(opts: { ai?: boolean; speech?: boolean } = {}) {
   return { db, tutor, vocab, userId, calls, tick: (ms: number) => { t += ms; } };
 }
 
-test('scenarios + prompts: 10 scenarios with openers and phrases; schemas define the structured output', () => {
-  assert.equal(SCENARIOS.length, 10);
+test('scenarios + prompts: 10 daily + 7 work role-plays with openers and phrases; schemas define the structured output', () => {
+  assert.equal(SCENARIOS.length, 17);
+  assert.equal(SCENARIOS.filter((s) => s.group === 'work').length, 7);
   for (const s of SCENARIOS) assert.ok(s.opener.en && s.opener.ar && s.role && s.phrases.length >= 4, s.id);
   assert.ok(SYSTEM_PROMPT.includes('ONE question'));
   assert.ok(TurnSchema.safeParse(reply()).success);

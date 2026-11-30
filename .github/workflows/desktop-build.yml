@@ -44,6 +44,15 @@ jobs:
       - name: Installer + portable EXE
         run: npx electron-builder --win nsis portable --x64 --publish never
         working-directory: C:\ec\english-coach-desktop
+      - name: Smoke test the packaged program (fuses + ASAR integrity must not stop it from opening)
+        working-directory: C:\ec\english-coach-desktop
+        run: |
+          $p = Start-Process -FilePath "release\win-unpacked\English Coach.exe" -PassThru
+          Start-Sleep -Seconds 15
+          if ($p.HasExited) { throw "The packaged program closed by itself (exit code $($p.ExitCode))" }
+          if (-not (Test-Path "$env:APPDATA\English Coach\english-coach.db")) { throw "The packaged program did not create its database" }
+          Stop-Process -Id $p.Id -Force
+          Write-Host "Packaged program opened and created its database"
       - uses: actions/upload-artifact@v4
         with:
           name: English-Coach-Windows

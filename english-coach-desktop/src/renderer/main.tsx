@@ -26,6 +26,9 @@ import ExamsPage from './pages/ExamsPage';
 import ExamPage from './pages/ExamPage';
 import ExamReviewPage from './pages/ExamReviewPage';
 import ProgressPage from './pages/ProgressPage';
+import CareerPage from './pages/CareerPage';
+import CareerTrackPage from './pages/CareerTrackPage';
+import CareerUnitPage from './pages/CareerUnitPage';
 import Shell from './components/Shell';
 import HomePage from './pages/HomePage';
 import SettingsPage from './pages/SettingsPage';
@@ -50,6 +53,9 @@ function Gate() {
         <Route path="/exams/review/:id" element={<ExamReviewPage />} />
         <Route path="/exams/:id" element={<ExamPage />} />
         <Route path="/progress" element={<ProgressPage />} />
+        <Route path="/career" element={<CareerPage />} />
+        <Route path="/career/tracks/:id" element={<CareerTrackPage />} />
+        <Route path="/career/units/:id" element={<CareerUnitPage />} />
         <Route path="/tutor" element={<TutorPage />} />
         <Route path="/tutor/:id" element={<TutorSessionPage />} />
         <Route path="/videos" element={<VideosPage />} />

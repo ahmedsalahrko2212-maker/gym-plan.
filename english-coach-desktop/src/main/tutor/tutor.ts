@@ -46,6 +46,7 @@ const j = <T,>(s: string | null | undefined, d: T | null = null): T | null => (s
 export function createTutor(db: DB, o: {
   now: () => number; today: () => string; getAI: () => AI; getSpeech: () => Speech;
   addWord: (userId: number, wordId: string) => boolean; addStudyMinutes: (userId: number, date: string, minutes: number) => void;
+  /** Level the tutor speaks at (placement, raised by promotions and the smart coach). */ getLevel?: (userId: number) => string | null;
 }) {
   const q = {
     insertSession: db.prepare('INSERT INTO tutor_sessions (user_id, scenario, study_date, started_at, last_beat, level, model) VALUES (?, ?, ?, ?, ?, ?, ?)'),
@@ -109,7 +110,7 @@ export function createTutor(db: DB, o: {
     const ai = o.getAI();
     return {
       ai: ai.enabled, model: ai.model, speech: o.getSpeech().enabled ? 'azure' : 'local', minutesToday: minutesToday(userId), minutesGoal: DAILY_MINUTES,
-      scenarios: SCENARIOS.map((s) => ({ id: s.id, icon: s.icon, title: s.title, goal: s.goal, practiced: sessions.filter((x) => x.scenario === s.id).length })),
+      scenarios: SCENARIOS.map((s) => ({ id: s.id, icon: s.icon, title: s.title, goal: s.goal, group: s.group === 'work' ? 'work' as const : 'daily' as const, practiced: sessions.filter((x) => x.scenario === s.id).length })),
       history: sessions.map((s) => { const r = j<TutorReportDto>(s.report); return { id: s.id, scenario: s.scenario, status: s.status, studyDate: s.study_date, durationMs: s.duration_ms, level: r?.ai?.level ?? null, sentences: r?.stats?.sentences ?? null }; }),
     };
   }
@@ -118,7 +119,7 @@ export function createTutor(db: DB, o: {
     const ai = requireAI();
     const sc = scenarioById(scenarioId);
     if (!sc) throw new AppError('invalid_scenario');
-    const level = (q.profile.get(userId) as { level?: string }).level || 'pre_a1';
+    const level = o.getLevel?.(userId) || (q.profile.get(userId) as { level?: string }).level || 'pre_a1';
     const now = o.now();
     const { lastInsertRowid } = q.insertSession.run(userId, sc.id, o.today(), now, now, level, ai.model);
     q.insertTurn.run(Number(lastInsertRowid), 0, 'tutor', sc.opener.en, sc.opener.ar, '', null, null, '[]', null, null, JSON.stringify({ opener: true }));

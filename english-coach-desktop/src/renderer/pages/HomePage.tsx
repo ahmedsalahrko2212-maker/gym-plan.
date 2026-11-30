@@ -69,7 +69,9 @@ export default function HomePage() {
         </section>
       </div>
 
-      {data.words && <WordsStrip w={data.words} v={data.videos} tutor={data.tutor} exams={data.exams} />}
+      {data.coach && <CoachPanel c={data.coach} />}
+
+      {data.words && <WordsStrip w={data.words} v={data.videos} tutor={data.tutor} exams={data.exams} career={data.career} />}
 
       {plan && (
         <section className="card" data-testid="plan">
@@ -148,7 +150,7 @@ function TodayBox({ daily }: { daily: HomeData['daily'] }) {
   );
 }
 
-function WordsStrip({ w, v, tutor, exams }: { w: NonNullable<HomeData['words']>; v: HomeData['videos']; tutor: HomeData['tutor']; exams: HomeData['exams'] }) {
+function WordsStrip({ w, v, tutor, exams, career }: { w: NonNullable<HomeData['words']>; v: HomeData['videos']; tutor: HomeData['tutor']; exams: HomeData['exams']; career: HomeData['career'] }) {
   const { t, fmt } = useApp();
   const ts = w.todaySet;
   return (
@@ -182,6 +184,7 @@ function WordsStrip({ w, v, tutor, exams }: { w: NonNullable<HomeData['words']>;
         </div>
       )}
       {exams && <ExamsItem e={exams} />}
+      {career && <CareerItem c={career} />}
       {v && (
         <div className="ws-item">
           <span className="stat-icon tone-bg-orange"><Icon name="film" /></span>
@@ -210,6 +213,59 @@ function ExamsItem({ e }: { e: NonNullable<HomeData['exams']> }) {
       <span className="stat-icon tone-bg-cyan"><Icon name="test" /></span>
       <div className="flex1 min0"><strong>{t('exams.dash.title')}</strong><div className="muted small" data-testid="dash-exams">{parts.join(' · ')}</div></div>
       <Link to="/exams" className={`btn ${open || ready || e.pendingReviews ? 'btn-primary' : 'btn-ghost'}`} data-testid="dash-open-exams">{t('exams.dash.open')}</Link>
+    </div>
+  );
+}
+
+/** The smart coach: three measured skills, the content level, and today's personalised plan (each task opens its page). */
+function CoachPanel({ c }: { c: NonNullable<HomeData['coach']> }) {
+  const { t, fmt, lang } = useApp();
+  const reason = (it: (typeof c.plan)[number]) => t(`coach.reasons.${it.reason}`, { n: it.count ?? 0, u: it.unit ? it.unit.title[lang] : '' });
+  return (
+    <section className="card coach-panel" data-testid="coach">
+      <div className="row-between">
+        <div><h2 className="card-title flush"><Icon name="star" /> {t('coach.title')}</h2><p className="muted small">{t('coach.subtitle')}</p></div>
+        <span className="tag tag-next" data-testid="coach-level">{t('coach.level')}: {t(`coach.levels.${c.difficulty.level}`)}</span>
+      </div>
+      {c.difficulty.changedNow && <div className="alert alert-ok" data-testid="coach-change">{t(`coach.${c.difficulty.changedNow}`)}</div>}
+      <div className="coach-skills">
+        {(['listening', 'conversation', 'memory'] as const).map((k) => {
+          const s = c.skills[k];
+          return (
+            <div key={k} className={`coach-skill st-${s.status}`} data-testid={`coach-${k}`}>
+              <div className="row-between"><strong>{t(`coach.skills.${k}`)}</strong><span className="small" dir="ltr">{s.score == null ? '—' : `${fmt(s.score)}%`}</span></div>
+              <div className="bar"><span style={{ inlineSize: `${s.score ?? 0}%` }} /></div>
+              <small className="cs-status">{t(`coach.status.${s.status}`)}</small>
+            </div>
+          );
+        })}
+      </div>
+      {c.wordsCap && <p className="hint small" data-testid="coach-cap">🧠 {t('coach.wordsCap', { n: c.wordsCap })}</p>}
+      <div className="row-between mt"><h3 className="small">{t('coach.planTitle')}</h3>{c.plan.length > 0 && <small className="muted">{t('coach.total', { m: c.totalMinutes })}</small>}</div>
+      {c.plan.length === 0 ? <p className="muted" data-testid="coach-empty">{t('coach.empty')}</p> : (
+        <ol className="coach-plan" data-testid="coach-plan">
+          {c.plan.map((it) => (
+            <li key={it.id} className={`cp-item ${it.reason.endsWith('_weak') ? 'focus' : ''}`} data-testid={`coach-item-${it.kind}`}>
+              <div className="flex1 min0"><strong>{t(`coach.kinds.${it.kind}`)}{it.video ? ` · ${it.video.title[lang]}` : ''}</strong><div className="muted small">{reason(it)}</div></div>
+              <span className="tag" dir="ltr">{fmt(it.minutes)} {t('coach.min')}</span>
+              <Link to={it.link} className="btn btn-primary btn-sm" data-testid={`coach-go-${it.kind}`}>{t('coach.go')}</Link>
+            </li>
+          ))}
+        </ol>
+      )}
+      <p className="hint small">{t('coach.levelRule', { s: 85 })}</p>
+    </section>
+  );
+}
+
+function CareerItem({ c }: { c: NonNullable<HomeData['career']> }) {
+  const { t, fmt, lang } = useApp();
+  return (
+    <div className="ws-item">
+      <span className="stat-icon tone-bg-orange"><Icon name="briefcase" /></span>
+      <div className="flex1 min0"><strong>{t('career.title')} · {c.track.icon} {c.track.title[lang]}</strong>
+        <div className="muted small" data-testid="dash-career-text">{t('career.unitsDone', { n: fmt(c.unitsDone), t: fmt(c.unitsTotal) })}{c.next ? ` · ${t('career.next', { u: c.next.title[lang] })}` : ''}</div></div>
+      <Link to={c.next ? `/career/units/${c.next.id}` : '/career'} className="btn btn-ghost" data-testid="dash-career">{t('career.open')}</Link>
     </div>
   );
 }

@@ -3,6 +3,7 @@ import { WORDS_STR } from './words';
 import { VIDEOS_STR } from './videos';
 import { TUTOR_STR } from './tutor';
 import { EXAMS_STR, PROGRESS_STR } from './exams';
+import { CAREER_STR, COACH_STR } from './career';
 /** UI text. Arabic is the default (RTL); English is available from the sidebar or Settings. */
 const ar = {
   appName: 'مدرب الإنجليزي',
@@ -64,6 +65,8 @@ const ar = {
   tutor: TUTOR_STR.ar,
   exams: EXAMS_STR.ar,
   progress: PROGRESS_STR.ar,
+  career: CAREER_STR.ar,
+  coach: COACH_STR.ar,
   auth: {
     login: 'تسجيل الدخول', register: 'حساب جديد', name: 'الاسم', email: 'البريد الإلكتروني', password: 'كلمة المرور',
     passwordHint: '8 أحرف على الأقل', submitLogin: 'دخول', submitRegister: 'إنشاء الحساب', remember: 'تذكرني على هذا الجهاز',
@@ -114,6 +117,8 @@ const ar = {
     invalid_answers: 'إجابات غير صحيحة',
     placement_required: 'أكمل اختبار تحديد المستوى أولاً', day_locked: 'هذا اليوم مغلق بعد', come_back_tomorrow: 'الدرس التالي يُفتح غداً', day_not_found: 'اليوم غير موجود',
     day_already_completed: 'هذا الدرس مكتمل', previous_activity_not_done: 'أنهِ النشاط السابق أولاً', activities_not_done: 'لا يمكن تسجيل الدرس قبل إنهاء كل الأنشطة',
+    track_not_found: 'المجال غير موجود', unit_not_found: 'الوحدة غير موجودة', invalid_word: 'كلمة غير معروفة', invalid_task: 'مهمة غير معروفة',
+    email_too_short: 'الرسالة قصيرة جداً', email_too_long: 'الرسالة طويلة جداً (الحد 2000 حرف)',
     exam_not_due: 'الامتحان لم يُفتح بعد', review_required: 'أكمل المراجعات المخصصة أولاً', invalid_exam_type: 'نوع امتحان غير معروف', exam_not_found: 'الامتحان غير موجود',
     exam_completed: 'تم تسليم هذا الامتحان', item_not_found: 'سؤال غير موجود', invalid_answer: 'إجابة غير صحيحة', answer_all_questions: 'أجب عن كل الأسئلة أولاً',
     review_not_found: 'المراجعة غير موجودة', review_done: 'أنهيت هذه المراجعة', speech_not_configured: 'تقييم النطق يحتاج مفتاح Azure Speech من الإعدادات',
@@ -186,6 +191,8 @@ const en: Shape = {
   tutor: TUTOR_STR.en,
   exams: EXAMS_STR.en,
   progress: PROGRESS_STR.en,
+  career: CAREER_STR.en,
+  coach: COACH_STR.en,
   auth: {
     login: 'Log in', register: 'New account', name: 'Name', email: 'Email', password: 'Password',
     passwordHint: 'At least 8 characters', submitLogin: 'Log in', submitRegister: 'Create account', remember: 'Remember me on this computer',
@@ -236,6 +243,8 @@ const en: Shape = {
     invalid_answers: 'Invalid answers',
     placement_required: 'Please take the placement test first', day_locked: 'This day is locked', come_back_tomorrow: 'The next lesson opens tomorrow', day_not_found: 'Day not found',
     day_already_completed: 'This lesson is complete', previous_activity_not_done: 'Finish the previous activity first', activities_not_done: 'You can’t complete the lesson before finishing every activity',
+    track_not_found: 'Field not found', unit_not_found: 'Unit not found', invalid_word: 'Unknown word', invalid_task: 'Unknown task',
+    email_too_short: 'The email is too short', email_too_long: 'The email is too long (max 2000 characters)',
     exam_not_due: "This exam isn't open yet", review_required: 'Finish your personal reviews first', invalid_exam_type: 'Unknown exam type', exam_not_found: 'Exam not found',
     exam_completed: 'This exam was already submitted', item_not_found: 'Question not found', invalid_answer: 'Invalid answer', answer_all_questions: 'Answer every question first',
     review_not_found: 'Review not found', review_done: 'This review is finished', speech_not_configured: 'Pronunciation scoring needs an Azure Speech key (Settings)',

@@ -17,6 +17,10 @@ import { createVocab, type Vocab } from './vocab';
 import { createVideos, type Videos } from './videos';
 import { createTutor, type Tutor } from './tutor/tutor';
 import { createExams, type Exams } from './exams/exams';
+import { createCareer, type Career } from './career';
+import { createCoach, DIFFICULTY, DIFF_TO_TUTOR_LEVEL, type Coach } from './coach';
+import { currentLevel } from './data/curriculum';
+import type { Level } from './data/placement';
 import { createTutorAI } from './tutor/ai';
 import { createSpeech } from './tutor/speech';
 import { CH, type AppInfo, type Result } from '../shared/api';
@@ -47,6 +51,8 @@ let vocab: Vocab;
 let videos: Videos;
 let tutor: Tutor;
 let exams: Exams;
+let career: Career;
+let coach: Coach;
 let currentUserId: number | null = null;
 let win: BrowserWindow | null = null;
 
@@ -68,8 +74,8 @@ function start() {
   const offsetMs = testMode && process.env.EC_CLOCK_OFFSET_DAYS ? Number(process.env.EC_CLOCK_OFFSET_DAYS) * 86_400_000 : 0;
   const now = () => Date.now() + offsetMs;
   accounts = createAccounts(db, { now: () => new Date(now()) });
-  vocab = createVocab(db, { today: () => localDate(new Date(now())) });
-  videos = createVideos(db, { today: () => localDate(new Date(now())), addWord: (u, w) => vocab.addWord(u, w), inNotebook: (u, w) => vocab.inNotebook(u, w) });
+  vocab = createVocab(db, { today: () => localDate(new Date(now())), getWordsCap: (u) => coach.wordsCap(u) });
+  videos = createVideos(db, { today: () => localDate(new Date(now())), addWord: (u, w) => vocab.addWord(u, w), inNotebook: (u, w) => vocab.inNotebook(u, w), getLevel: (u) => { const d = coach.difficulty(u); return d == null ? null : DIFFICULTY[d]; } });
   // AI + speech clients are rebuilt only when a key / model / region changes (keys are read from the encrypted store).
   // Tests may point them at local stand-ins (never in the installed program).
   const aiBase = testMode ? process.env.EC_ANTHROPIC_BASE_URL : undefined;
@@ -95,15 +101,33 @@ function start() {
   tutor = createTutor(db, {
     now, today: () => localDate(new Date(now())), getAI, getSpeech,
     addWord: (u, w) => vocab.addWord(u, w, 'tutor'),
+    getLevel: (u) => {
+      // the tutor speaks at the learner's level: placement raised by monthly-exam promotions and by the smart coach
+      const p = db.prepare('SELECT level, current_stage_index FROM learning_paths WHERE user_id = ?').get(u) as { level: Level; current_stage_index: number } | undefined;
+      if (!p) return null;
+      const order = ['pre_a1', 'a1', 'a2', 'b1', 'b2'];
+      const own = currentLevel(p.level, p.current_stage_index);
+      const d = coach.difficulty(u);
+      const coached = d == null ? own : DIFF_TO_TUTOR_LEVEL[d];
+      return order.indexOf(coached) > order.indexOf(own) ? coached : own;
+    },
     addStudyMinutes: (u, d, m) => db.prepare(`INSERT INTO study_days (user_id, study_date, minutes) VALUES (?, ?, ?)
       ON CONFLICT(user_id, study_date) DO UPDATE SET minutes = minutes + excluded.minutes`).run(u, d, m),
   });
   exams = createExams(db, { today: () => localDate(new Date(now())), getSpeech });
+  career = createCareer(db, {
+    today: () => localDate(new Date(now())), getAI, speechMode: () => (getSpeech().enabled ? 'azure' : 'local'),
+    addWord: (u, w) => vocab.addWord(u, w, 'career'), states: (u, ids) => vocab.states(u, ids),
+  });
   daily = createDaily(db, {
     onReviewAnswers: (u, pairs) => pairs.forEach(([en, ok]) => vocab.recordByEn(u, en, ok)),
     now, today: () => localDate(new Date(now())), timeScale,
     hasPath: (u) => accounts.hasPath(u),
     onLessonComplete: (u, d, today, minutes, words) => accounts.recordLesson(u, d, today, minutes, words),
+  });
+  coach = createCoach(db, {
+    today: () => localDate(new Date(now())), dailySummary: (u) => daily.summary(u), examSummary: (u) => exams.summary(u),
+    careerNext: (u) => career.summary(u).next,
   });
   currentUserId = accounts.resumeFromToken(store.kv.get('session')); // "remember me" from last time
   serveRenderer();
@@ -245,8 +269,18 @@ function registerIpc() {
   handle(CH.homeGet, () => {
     const u = me();
     const w = accounts.hasPath(u) ? vocab.summary(u) : null;
-    return accounts.home(u, daily.summary(u), videos.summary(u), w && { learned: w.learned, dueToday: w.dueToday, forgotten: w.forgotten, mastered: w.mastered, todaySet: w.todaySet }, tutor.summary(u), exams.summary(u));
+    return accounts.home(u, daily.summary(u), videos.summary(u), w && { learned: w.learned, dueToday: w.dueToday, forgotten: w.forgotten, mastered: w.mastered, todaySet: w.todaySet }, tutor.summary(u), exams.summary(u), coach.plan(u), career.summary(u));
   });
+  // ---------- phase 7: professional English + smart coach ----------
+  handle(CH.careerOverview, () => career.overview(me()));
+  handle(CH.careerSetTrack, (id) => career.setTrack(me(), id));
+  handle(CH.careerTrack, (id) => career.track(me(), id));
+  handle(CH.careerSaveWords, (id, wordId) => career.saveWords(me(), id, wordId));
+  handle(CH.careerTrackQuiz, (id, answers) => career.trackQuiz(me(), id, answers));
+  handle(CH.careerUnit, (id) => career.unit(me(), id));
+  handle(CH.careerUnitQuiz, (id, answers) => career.unitQuiz(me(), id, answers));
+  handle(CH.careerWrite, (taskId, text) => career.write(me(), taskId, text));
+  handle(CH.coachPlan, () => coach.plan(me()));
   // ---------- phase 6: exams, personalised reviews, level & progress ----------
   handle(CH.examsOverview, () => exams.overview(me()));
   handle(CH.examsStart, (type) => exams.start(me(), type));

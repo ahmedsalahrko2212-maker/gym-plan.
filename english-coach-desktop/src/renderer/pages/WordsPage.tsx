@@ -45,6 +45,7 @@ export default function WordsPage() {
               {[5, 6, 7, 8].map((n) => <option key={n} value={n}>{fmt(n)}</option>)}
             </select>
           </label>
+          {s.wordsToday < s.wordsPerDay && <p className="hint small" data-testid="coach-cap-words">🧠 {t('coach.wordsCap', { n: s.wordsToday })}</p>}
         </section>
         <section className="card action-card" data-testid="review-card">
           <span className="ac-icon alt"><Icon name="refresh" size={26} /></span>

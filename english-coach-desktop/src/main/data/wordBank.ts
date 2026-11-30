@@ -5,9 +5,11 @@
  *   [en, ar, ipa (General American), Arabic-letter pronunciation, part of speech,
  *    example, example in Arabic, usage situation (ar), usage situation (en)]
  * Every word used in the 7 starter lessons is included (checked by tests).
+ * Phase 7 adds professional words (topic "work", tagged with their field track): learned in the career section, never in daily sets.
  */
+import { PRO_WORD_ROWS } from './professional';
 export type Bi = { ar: string; en: string };
-export interface BankWord { id: string; en: string; ar: string; ipa: string; say: string; pos: string; topic: string; example: string; exampleAr: string; situation: Bi }
+export interface BankWord { id: string; en: string; ar: string; ipa: string; say: string; pos: string; topic: string; example: string; exampleAr: string; situation: Bi; track?: string }
 
 export const TOPICS: { id: string; icon: string; title: Bi }[] = [
   { id: 'greetings', icon: '👋', title: { ar: 'التحيات والتعارف', en: 'Greetings & introductions' } },
@@ -16,6 +18,7 @@ export const TOPICS: { id: string; icon: string; title: Bi }[] = [
   { id: 'daily', icon: '🏠', title: { ar: 'الحياة اليومية', en: 'Daily life' } },
   { id: 'phrases', icon: '❓', title: { ar: 'الأسئلة والعبارات المفيدة', en: 'Questions & useful phrases' } },
   { id: 'numbers', icon: '🔢', title: { ar: 'الأرقام', en: 'Numbers' } },
+  { id: 'work', icon: '💼', title: { ar: 'إنجليزية العمل', en: 'English for work' } },
 ];
 
 export const POS: Record<string, Bi> = {
@@ -274,11 +277,16 @@ const RAW: Record<string, string[][]> = {
 
 export const slug = (en: string) => en.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
-const toWord = (topic: string) => ([en, ar, ipa, say, pos, example, exampleAr, sitAr, sitEn]: string[]): BankWord => ({
-  id: slug(en), en, ar, ipa, say, pos, topic, example, exampleAr, situation: { ar: sitAr, en: sitEn },
+const toWord = (topic: string, track?: string) => ([en, ar, ipa, say, pos, example, exampleAr, sitAr, sitEn]: string[]): BankWord => ({
+  id: slug(en), en, ar, ipa, say, pos, topic, example, exampleAr, situation: { ar: sitAr, en: sitEn }, ...(track ? { track } : {}),
 });
 
-/** Order matters: daily word sets are taken in this order (introductions first). */
-export const WORDS: BankWord[] = Object.entries(RAW).flatMap(([topic, rows]) => rows.map(toWord(topic)));
+/** Order matters: daily word sets are taken in this order (introductions first). Professional words come last and are never in daily sets. */
+export const WORDS: BankWord[] = [
+  ...Object.entries(RAW).flatMap(([topic, rows]) => rows.map(toWord(topic))),
+  ...PRO_WORD_ROWS.map(({ track, row }) => toWord('work', track)(row)),
+];
+/** Words for daily sets (no professional words). */
+export const GENERAL_WORDS = WORDS.filter((w) => !w.track);
 export const WORD_BY_ID = new Map(WORDS.map((w) => [w.id, w]));
 export const WORD_BY_EN = new Map(WORDS.map((w) => [w.en.toLowerCase(), w]));

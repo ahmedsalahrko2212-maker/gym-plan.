@@ -13,7 +13,7 @@ import type { VideoDetail, VideoLevel, VideoLibrary, VideoProgress, VideoQuizRes
 const PLACEMENT_TO_LEVEL: Record<string, VideoLevel> = { pre_a1: 'beginner', a1: 'beginner', a2: 'elementary', b1: 'intermediate', b2: 'advanced' };
 type Row = { video_id: string; watched: number; attempts: number; best_score: number | null; last_score: number | null; quiz_total: number | null };
 
-export function createVideos(db: DB, o: { today: () => string; addWord: (userId: number, wordId: string) => boolean; inNotebook: (userId: number, wordId: string) => boolean }) {
+export function createVideos(db: DB, o: { today: () => string; addWord: (userId: number, wordId: string) => boolean; inNotebook: (userId: number, wordId: string) => boolean; getLevel?: (userId: number) => VideoLevel | null }) {
   const q = {
     progress: db.prepare('SELECT * FROM video_progress WHERE user_id = ?'),
     one: db.prepare('SELECT * FROM video_progress WHERE user_id = ? AND video_id = ?'),
@@ -33,7 +33,8 @@ export function createVideos(db: DB, o: { today: () => string; addWord: (userId:
     const prog = Object.fromEntries((q.progress.all(userId) as unknown as Row[]).map((p) => [p.video_id, p]));
     const placement = (q.path.get(userId) as { level?: string } | undefined)?.level ?? '';
     return {
-      recommendedLevel: PLACEMENT_TO_LEVEL[placement] ?? 'beginner',
+      // the smart coach's current difficulty (it starts from the placement level and moves with results)
+      recommendedLevel: o.getLevel?.(userId) ?? PLACEMENT_TO_LEVEL[placement] ?? 'beginner',
       levels: LEVELS.map((l) => ({ ...l, total: VIDEOS.filter((v) => v.level === l.id).length, completed: VIDEOS.filter((v) => v.level === l.id && progressDto(prog[v.id]).completed).length })),
       videos: VIDEOS.map((v) => ({ id: v.id, level: v.level, title: v.title, topic: v.topic, duration: v.duration, poster: v.media.poster, cueCount: v.cues.length, questionCount: v.questions.length, progress: progressDto(prog[v.id]) })),
     };

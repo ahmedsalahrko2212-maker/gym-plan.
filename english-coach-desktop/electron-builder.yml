@@ -13,6 +13,15 @@ files:
   - package.json
 asar: true
 compression: normal
+# Hardening of the packaged program (Electron fuses): it can't be run as plain Node.js, ignores NODE_OPTIONS and
+# --inspect debugger flags, and only loads its own code from the app.asar, whose integrity is checked at start.
+electronFuses:
+  runAsNode: false
+  enableCookieEncryption: true
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
 
 win:
   icon: build/icon.png
