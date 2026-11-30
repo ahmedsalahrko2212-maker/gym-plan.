@@ -69,7 +69,7 @@ export default function HomePage() {
         </section>
       </div>
 
-      {data.words && <WordsStrip w={data.words} v={data.videos} tutor={data.tutor} />}
+      {data.words && <WordsStrip w={data.words} v={data.videos} tutor={data.tutor} exams={data.exams} />}
 
       {plan && (
         <section className="card" data-testid="plan">
@@ -148,7 +148,7 @@ function TodayBox({ daily }: { daily: HomeData['daily'] }) {
   );
 }
 
-function WordsStrip({ w, v, tutor }: { w: NonNullable<HomeData['words']>; v: HomeData['videos']; tutor: HomeData['tutor'] }) {
+function WordsStrip({ w, v, tutor, exams }: { w: NonNullable<HomeData['words']>; v: HomeData['videos']; tutor: HomeData['tutor']; exams: HomeData['exams'] }) {
   const { t, fmt } = useApp();
   const ts = w.todaySet;
   return (
@@ -181,6 +181,7 @@ function WordsStrip({ w, v, tutor }: { w: NonNullable<HomeData['words']>; v: Hom
           <Link to="/tutor" className={`btn ${tutor.minutesToday < tutor.minutesGoal ? 'btn-primary' : 'btn-ghost'}`} data-testid="dash-tutor-open">{t('tutor.start')}</Link>
         </div>
       )}
+      {exams && <ExamsItem e={exams} />}
       {v && (
         <div className="ws-item">
           <span className="stat-icon tone-bg-orange"><Icon name="film" /></span>
@@ -189,5 +190,26 @@ function WordsStrip({ w, v, tutor }: { w: NonNullable<HomeData['words']>; v: Hom
         </div>
       )}
     </section>
+  );
+}
+
+/** Home: when the next exams open, or that one is waiting (with a direct button). */
+function ExamsItem({ e }: { e: NonNullable<HomeData['exams']> }) {
+  const { t, fmt } = useApp();
+  const open = e.weekly.status === 'in_progress' || e.monthly.status === 'in_progress';
+  const ready = ['available', 'retake_available'].includes(e.weekly.status) || ['available', 'retake_available'].includes(e.monthly.status);
+  const line = (type: 'weekly' | 'monthly') => {
+    const s = e[type];
+    if (s.status === 'available' || s.status === 'retake_available') return t(`exams.dash.${type}Now`);
+    if (s.status === 'locked') return t(`exams.dash.${type}In`, { n: fmt(s.daysLeft ?? 0) });
+    return null;
+  };
+  const parts = [open ? t('exams.dash.inProgress') : null, line('weekly'), line('monthly'), e.pendingReviews ? t('exams.dash.reviews', { n: e.pendingReviews }) : null].filter(Boolean);
+  return (
+    <div className="ws-item">
+      <span className="stat-icon tone-bg-cyan"><Icon name="test" /></span>
+      <div className="flex1 min0"><strong>{t('exams.dash.title')}</strong><div className="muted small" data-testid="dash-exams">{parts.join(' · ')}</div></div>
+      <Link to="/exams" className={`btn ${open || ready || e.pendingReviews ? 'btn-primary' : 'btn-ghost'}`} data-testid="dash-open-exams">{t('exams.dash.open')}</Link>
+    </div>
   );
 }

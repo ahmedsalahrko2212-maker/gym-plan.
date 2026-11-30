@@ -109,6 +109,13 @@ export const LEVEL_INFO: Record<Level, { cefr: string; ar: string; en: string }>
   b2: { cefr: 'B2', ar: 'فوق المتوسط', en: 'Upper-Intermediate' },
 };
 
+/** The learner's current level: the placement result, raised by the stages reached through monthly exams. */
+export function currentLevel(placement: Level, stageIndex: number): Level {
+  const order: Level[] = ['pre_a1', 'a1', 'a2', 'b1', 'b2'];
+  const byStage = [...order].reverse().find((l) => LEVEL_TO_STAGE[l] <= stageIndex) ?? 'pre_a1';
+  return order.indexOf(byStage) > order.indexOf(placement) ? byStage : placement;
+}
+
 export function totalLessons() {
   return STAGES.reduce((n, s) => n + s.lessons, 0);
 }

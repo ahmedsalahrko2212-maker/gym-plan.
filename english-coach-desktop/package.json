@@ -1,7 +1,7 @@
 {
   "name": "english-coach-desktop",
   "productName": "English Coach",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "description": "مدرب الإنجليزي — برنامج سطح مكتب لتعلم الإنجليزية للناطقين بالعربية",
   "author": "English Coach",
@@ -14,7 +14,7 @@
     "start": "npm run build && electron .",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.node.json --noEmit",
     "test": "node scripts/build-tests.mjs && node --disable-warning=ExperimentalWarning --test \"dist-test/*.test.cjs\"",
-    "test:e2e": "node tests/e2e/shell.e2e.mjs && node tests/e2e/account.e2e.mjs && node tests/e2e/lessons.e2e.mjs && node tests/e2e/words.e2e.mjs && node tests/e2e/videos.e2e.mjs && node tests/e2e/tutor.e2e.mjs",
+    "test:e2e": "node tests/e2e/shell.e2e.mjs && node tests/e2e/account.e2e.mjs && node tests/e2e/lessons.e2e.mjs && node tests/e2e/words.e2e.mjs && node tests/e2e/videos.e2e.mjs && node tests/e2e/tutor.e2e.mjs && node tests/e2e/exams.e2e.mjs",
     "dist:win": "npm run build && electron-builder --win nsis --x64",
     "dist:win:portable": "npm run build && electron-builder --win portable --x64",
     "dist:mac": "npm run build && electron-builder --mac",
@@ -22,7 +22,8 @@
     "test:lessons": "node tests/e2e/lessons.e2e.mjs",
     "test:words": "node tests/e2e/words.e2e.mjs",
     "test:videos": "node tests/e2e/videos.e2e.mjs",
-    "test:tutor": "node tests/e2e/tutor.e2e.mjs"
+    "test:tutor": "node tests/e2e/tutor.e2e.mjs",
+    "test:exams": "node tests/e2e/exams.e2e.mjs"
   },
   "engines": {
     "node": ">=22.5"

@@ -1,3 +1,4 @@
+import type { ExamAnswer, ExamDto, ExamReport, ExamsOverview, ProgressDto, ReviewAnswerResult, ReviewDto, Schedule } from './exams';
 import type { TutorModel, TutorSession, TutorStatus, Minutes, TutorTurn, TutorUsage, PronScores } from './tutor';
 import type { ActivityKey, CourseOverview, Drafts, LessonState, PublicDay } from './course';
 import type { VideoDetail, VideoLibrary, VideoProgress, VideoQuizResult } from './videos';
@@ -76,6 +77,7 @@ export interface HomeData {
   plan: { totalMinutes: number; items: PlanItem[] } | null;
   videos: { watched: number; completed: number; total: number } | null;
   tutor: { minutesToday: number; minutesGoal: number; ai: boolean } | null;
+  exams: { weekly: Schedule; monthly: Schedule; pendingReviews: number } | null;
   words: { learned: number; dueToday: number; forgotten: number; mastered: number; todaySet: VocabSummary['todaySet'] } | null;
   daily: { courseDays: number; completedDays: number; finished: boolean; currentDay: number | null; status: string | null; percent: number; title: Bi | null } | null;
   today: string;
@@ -135,6 +137,19 @@ export interface CoachApi {
     recognize(wav: Uint8Array, ref?: string): Promise<Result<{ text: string; status: string; pronunciation: PronScores | null }>>;
     tts(text: string, slow: boolean): Promise<Result<Uint8Array>>;
   };
+  exams: {
+    overview(): Promise<Result<ExamsOverview>>;
+    start(type: 'weekly' | 'monthly'): Promise<Result<{ examId: number }>>;
+    get(id: number): Promise<Result<ExamDto>>;
+    answer(id: number, idx: number, a: { choice?: number; skip?: boolean }): Promise<Result<{ saved: ExamAnswer; answered: number; total: number }>>;
+    speak(id: number, idx: number, wav: Uint8Array): Promise<Result<{ saved: ExamAnswer }>>;
+    submit(id: number): Promise<Result<{ report: ExamReport }>>;
+    review(id: number): Promise<Result<ReviewDto>>;
+    reviewAnswer(id: number, idx: number, a: { choice: number }): Promise<Result<ReviewAnswerResult>>;
+    reviewSpeak(id: number, idx: number, wav: Uint8Array): Promise<Result<ReviewAnswerResult>>;
+    reviewFinish(id: number): Promise<Result<{ score: number; done: boolean; required: number }>>;
+    progress(): Promise<Result<ProgressDto>>;
+  };
   lessons: {
     overview(): Promise<Result<CourseOverview>>;
     open(day: number): Promise<Result<{ content: PublicDay; state: LessonState; drafts: Drafts }>>;
@@ -184,6 +199,8 @@ export const CH = {
   videosLibrary: 'videos:library', videosDetail: 'videos:detail', videosWatched: 'videos:watched', videosQuiz: 'videos:quiz', videosKeyword: 'videos:keyword',
   tutorStatus: 'tutor:status', tutorStart: 'tutor:start', tutorOpen: 'tutor:open', tutorBeat: 'tutor:beat', tutorTurn: 'tutor:turn', tutorEnd: 'tutor:end',
   tutorSaveWords: 'tutor:saveWords', tutorRecognize: 'tutor:recognize', tutorTts: 'tutor:tts',
+  examsOverview: 'exams:overview', examsStart: 'exams:start', examsGet: 'exams:get', examsAnswer: 'exams:answer', examsSpeak: 'exams:speak', examsSubmit: 'exams:submit',
+  examsReview: 'exams:review', examsReviewAnswer: 'exams:reviewAnswer', examsReviewSpeak: 'exams:reviewSpeak', examsReviewFinish: 'exams:reviewFinish', examsProgress: 'exams:progress',
   lessonsOverview: 'lessons:overview', lessonsOpen: 'lessons:open', lessonsStart: 'lessons:start', lessonsPause: 'lessons:pause',
   lessonsHeartbeat: 'lessons:heartbeat', lessonsTask: 'lessons:task', lessonsDraft: 'lessons:draft', lessonsComplete: 'lessons:complete',
 } as const;

@@ -22,6 +22,10 @@ import VideosPage from './pages/VideosPage';
 import VideoPage from './pages/VideoPage';
 import TutorPage from './pages/TutorPage';
 import TutorSessionPage from './pages/TutorSessionPage';
+import ExamsPage from './pages/ExamsPage';
+import ExamPage from './pages/ExamPage';
+import ExamReviewPage from './pages/ExamReviewPage';
+import ProgressPage from './pages/ProgressPage';
 import Shell from './components/Shell';
 import HomePage from './pages/HomePage';
 import SettingsPage from './pages/SettingsPage';
@@ -42,6 +46,10 @@ function Gate() {
         <Route path="/placement" element={<PlacementPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/lessons" element={<LessonsPage />} />
+        <Route path="/exams" element={<ExamsPage />} />
+        <Route path="/exams/review/:id" element={<ExamReviewPage />} />
+        <Route path="/exams/:id" element={<ExamPage />} />
+        <Route path="/progress" element={<ProgressPage />} />
         <Route path="/tutor" element={<TutorPage />} />
         <Route path="/tutor/:id" element={<TutorSessionPage />} />
         <Route path="/videos" element={<VideosPage />} />

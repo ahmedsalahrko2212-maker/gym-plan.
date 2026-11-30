@@ -16,6 +16,7 @@ import { createDaily, type Daily } from './daily';
 import { createVocab, type Vocab } from './vocab';
 import { createVideos, type Videos } from './videos';
 import { createTutor, type Tutor } from './tutor/tutor';
+import { createExams, type Exams } from './exams/exams';
 import { createTutorAI } from './tutor/ai';
 import { createSpeech } from './tutor/speech';
 import { CH, type AppInfo, type Result } from '../shared/api';
@@ -45,6 +46,7 @@ let daily: Daily;
 let vocab: Vocab;
 let videos: Videos;
 let tutor: Tutor;
+let exams: Exams;
 let currentUserId: number | null = null;
 let win: BrowserWindow | null = null;
 
@@ -96,6 +98,7 @@ function start() {
     addStudyMinutes: (u, d, m) => db.prepare(`INSERT INTO study_days (user_id, study_date, minutes) VALUES (?, ?, ?)
       ON CONFLICT(user_id, study_date) DO UPDATE SET minutes = minutes + excluded.minutes`).run(u, d, m),
   });
+  exams = createExams(db, { today: () => localDate(new Date(now())), getSpeech });
   daily = createDaily(db, {
     onReviewAnswers: (u, pairs) => pairs.forEach(([en, ok]) => vocab.recordByEn(u, en, ok)),
     now, today: () => localDate(new Date(now())), timeScale,
@@ -242,8 +245,20 @@ function registerIpc() {
   handle(CH.homeGet, () => {
     const u = me();
     const w = accounts.hasPath(u) ? vocab.summary(u) : null;
-    return accounts.home(u, daily.summary(u), videos.summary(u), w && { learned: w.learned, dueToday: w.dueToday, forgotten: w.forgotten, mastered: w.mastered, todaySet: w.todaySet }, tutor.summary(u));
+    return accounts.home(u, daily.summary(u), videos.summary(u), w && { learned: w.learned, dueToday: w.dueToday, forgotten: w.forgotten, mastered: w.mastered, todaySet: w.todaySet }, tutor.summary(u), exams.summary(u));
   });
+  // ---------- phase 6: exams, personalised reviews, level & progress ----------
+  handle(CH.examsOverview, () => exams.overview(me()));
+  handle(CH.examsStart, (type) => exams.start(me(), type));
+  handle(CH.examsGet, (id) => exams.get(me(), id));
+  handle(CH.examsAnswer, (id, idx, a) => exams.answer(me(), id, idx, a));
+  handle(CH.examsSpeak, (id, idx, wav) => exams.speak(me(), id, idx, wav));
+  handle(CH.examsSubmit, (id) => exams.submit(me(), id));
+  handle(CH.examsReview, (id) => exams.review(me(), id));
+  handle(CH.examsReviewAnswer, (id, idx, a) => exams.reviewAnswer(me(), id, idx, a));
+  handle(CH.examsReviewSpeak, (id, idx, wav) => exams.reviewSpeak(me(), id, idx, wav));
+  handle(CH.examsReviewFinish, (id) => exams.reviewFinish(me(), id));
+  handle(CH.examsProgress, () => exams.progress(me()));
   // ---------- phase 5: AI voice tutor ----------
   handle(CH.tutorStatus, () => tutor.status(me()));
   handle(CH.tutorStart, (sc) => tutor.start(me(), sc));
